@@ -24,7 +24,7 @@ Opened from messaging apps on phones. Static hosting (GitHub Pages under the Qua
 - No backend. No RSVP form, guest list or registry until the couple decides.
 
 ## Brand Commitments
-- Door-opening intro and stationery style pinned to the references in the "Quang and Anh information" archive (Lea Sabban door video, invitefolk envelope and lace cards, and examples shared by the wedding planner, VVC).
+- Door-opening intro and stationery style pinned to the couple's reference videos and images (a painted garden-door opening, envelope with wax seal, lace cards).
 - Color palette from the couple's palette deck: main olive, main plum, complementing golds and coral, bridesmaid pinks, new-olive greens.
 - Not a photo album: a few recent couple photos, each with a purpose.
 - Calla lilies recur in the couple's photos and are used as their flower. (Inferred.)
