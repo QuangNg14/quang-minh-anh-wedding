@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Quang & Minh Anh//Wedding//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:wedding-20271219@quang-minh-anh
+DTSTAMP:20261128T000000Z
+DTSTART;VALUE=DATE:20271219
+DTEND;VALUE=DATE:20271220
+SUMMARY:Đám cưới Quang & Minh Anh · Quang & Minh Anh's wedding
+LOCATION:Hà Nội\, Việt Nam
+DESCRIPTION:Thông tin chi tiết sẽ gửi kèm thiệp mời. Details to
+  follow with the formal invitation.
+END:VEVENT
+END:VCALENDAR

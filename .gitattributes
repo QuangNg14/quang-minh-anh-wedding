@@ -1,0 +1,4 @@
+* text=auto
+*.ics text eol=crlf
+*.webp binary
+*.woff2 binary
