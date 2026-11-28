@@ -20,7 +20,7 @@ PHOTOS = {
     "proposal": ("proposal.jpg", (480, 720)),
     "city-hall-2026": ("city-hall-2026.jpg", (480, 720)),
     "colonnade": ("colonnade.jpg", (600, 900)),
-    "ao-dai": ("ao-dai.jpg", (600, 900)),
+    "registration-2026": ("registration-2026.jpg", (600, 900)),
 }
 
 
