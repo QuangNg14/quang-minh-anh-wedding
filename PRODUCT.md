@@ -7,39 +7,40 @@
 web
 
 ## Users
-Wedding guests opening a shared link, mostly on phones: family and friends in Vietnam (Vietnamese) and friends abroad, many in the US (English), some travelling to Hà Nội for the first time. The couple, Nhật Quang and Ngô Minh Anh, own and edit the site.
+Wedding guests opening a shared link, primarily on phones, travelling to or celebrating in Hanoi on December 19, 2027. Minh Anh and Quang own and maintain the site.
 
 ## Product Purpose
-A save-the-date and destination guide for the wedding in Hà Nội on Sunday 19 December 2027. Success means a guest knows the date and city within seconds, feels the couple's style, and has what they need to plan travel. A formal invitation (with venue, times and RSVP) follows separately.
+An interactive English-language wedding invitation and destination guide for Minh Anh & Quang's celebration in Hanoi, Vietnam. Guests experience the lace-door opening, immediately share their mailing address & RSVP with the fewest clicks possible so physical invitations can be sent, and explore the wedding weekend, travel notes, Hanoi highlights, and FAQs.
 
 ## Positioning
-A personal invitation built by the couple (Quang codes it himself), not a template site: painted doors that open onto Hà Nội, stationery details, their own story and photos.
+A custom-coded luxury stationery experience rather than a generic template: laser-cut olive lace doors with a blush silk bow, an olive-green envelope lined in deep rose-red botanicals, spinning vinyl music player, and curated editorial moments.
 
 ## Operating Context
-Opened from messaging apps on phones. Static hosting (GitHub Pages under the QuangNg14 account when approved). Vietnamese and English, one language per page with a toggle.
+Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. English only.
 
 ## Capabilities and Constraints
-- Countdown to 19.12.2027 in Hà Nội time (UTC+7). Ceremony time is not decided; the countdown targets 00:00 and says so. (Inferred default, confirm with Quang.)
-- Venue, schedule details, dress code, hotels and RSVP are undecided and shown as to be announced.
-- No backend. No RSVP form, guest list or registry until the couple decides.
+- Countdown to December 19, 2027 in Hanoi time (UTC+7), without a technical midnight disclaimer note.
+- Interactive mailing-address & RSVP form inside the toggleable invitation letter (local persistence out of the box, 1-line webhook integration via `RSVP_ENDPOINT` in `js/config.js`).
+- Vinyl music player featuring Elvis Presley's *"Can't Help Falling in Love"* via Spotify's official embed (no copyrighted audio stored in the repository) plus an optional `MUSIC_SRC` local audio hook.
+- Exact venue, times, dress code, and hotel recommendations remain to be announced and are never fabricated.
 
 ## Brand Commitments
-- Door-opening intro and stationery style pinned to the couple's reference videos and images (a painted garden-door opening, envelope with wax seal, lace cards).
-- Color palette from the couple's palette deck: main olive, main plum, complementing golds and coral, bridesmaid pinks, new-olive greens.
-- Not a photo album: a few recent couple photos, each with a purpose.
-- Calla lilies recur in the couple's photos and are used as their flower. (Inferred.)
+- Name order: **Minh Anh & Quang** (monogram **M & Q** / **MQ**) everywhere.
+- Palette: olive-moss green, deep rose-red / burgundy, dusty blush pink, antique champagne gold, and seamless ivory cotton paper.
+- Botanical motifs: laser-cut olive filigree lace doors with blush silk bow; burgundy, blush, and ivory garden roses & olive eucalyptus foliage.
+- Curated couple photography (not a photo album); zero private material or third-party photos committed.
 
 ## Evidence on Hand
-- Story facts: together since 15.11.2019 (17:55), NerdInvestor (2021), 3 years in Washington D.C. (29.11.2022), Pathwise co-founders (08.11.2024), proposal (date unknown), marriage registered in New York (26.06.2026), wedding in Hà Nội (19.12.2027).
-- Photos: originals in `_private/` (git-ignored); web versions in `assets/photos/`.
-- Do not fabricate venue, times, hotel blocks, registry or RSVP details.
+- Story milestones: together since November 15, 2019 (17:55), NerdInvestor (2021), Washington D.C. third anniversary (November 29, 2022), Pathwise co-founders (November 8, 2024), proposal, marriage registered in New York City (June 26, 2026), wedding in Hanoi (December 19, 2027).
+- Wedding Weekend order: Welcome & Rehearsal Dinner -> The Betrothal -> The Bridal Procession -> Ceremony & Wedding Banquet.
+- Five optimized couple photos in `assets/photos/`; originals stay in git-ignored `_private/`.
 
 ## Product Principles
-1. The date and city come first; everything else is supporting detail.
-2. Guests should feel the couple's style, not a template.
-3. Never invent logistics; mark unknowns as to be announced.
-4. Phones first: fast, legible, accessible, one language at a time.
-5. Private material stays private.
+1. Minimal friction: one click on the lace doors opens straight into the invitation and mailing-address form.
+2. Reversible tactile delight: return to the doors anytime and open/close the envelope freely.
+3. Never invent unconfirmed logistics; keep unknowns transparent.
+4. Mobile-first performance, clean contrast, and reduced-motion accessibility.
+5. Keep private source files out of version control.
 
 ## Accessibility & Inclusion
-Skip control and keyboard support for the intro, reduced-motion fallback (fade instead of the door swing), WCAG AA contrast, bilingual copy with correct `lang`.
+Keyboard-accessible doors (Enter/Space/Escape), focus-contained modal menu and lightbox, `inert` management on closed intro/letter layers, WCAG AA contrast, and `prefers-reduced-motion` fallbacks.

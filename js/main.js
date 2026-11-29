@@ -1,65 +1,57 @@
-import { STRINGS } from './i18n.js';
 import { getCountdown } from './countdown.js';
-import { WEDDING_START, VENUE_UTC_OFFSET_MINUTES } from './config.js';
+import { WEDDING_START, VENUE_UTC_OFFSET_MINUTES, RSVP_ENDPOINT, MUSIC_SRC, SPOTIFY_EMBED_URL } from './config.js';
 
 const root = document.documentElement;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (sel, scope = document) => scope.querySelector(sel);
 const $$ = (sel, scope = document) => [...scope.querySelectorAll(sel)];
 
-let lang = root.lang === 'en' ? 'en' : 'vi';
-const t = (key) => STRINGS[lang][key] ?? STRINGS.vi[key] ?? '';
-
-/* ---------------------------------------------------------------- language */
-
-function applyLanguage(next) {
-  lang = next;
-  root.lang = next;
-  try { localStorage.setItem('lang', next); } catch {}
-  for (const el of $$('[data-i18n]')) el.textContent = t(el.dataset.i18n);
-  for (const el of $$('[data-i18n-attr]')) {
-    const [attr, key] = el.dataset.i18nAttr.split(':');
-    el.setAttribute(attr, t(key));
-  }
-  document.title = t('meta.title');
-  $('meta[name="description"]').setAttribute('content', t('meta.description'));
-  for (const btn of $$('.lang__btn')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === next));
-  renderCountdown();
-  layoutEnvelope();
-  root.classList.add('i18n-ready');
-}
-
-for (const btn of $$('.lang__btn')) btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
-
-/* ---------------------------------------------------------------- doors */
+/* ---------------------------------------------------------------- lace doors */
 
 const intro = $('#intro');
+const topbar = $('.topbar');
 const main = $('#main');
+const doorBtn = $('.intro__door');
 let opening = false;
 let openTimer;
+let autoLetterTimer;
 
 function showIntro() {
+  window.clearTimeout(openTimer);
+  window.clearTimeout(autoLetterTimer);
+  if (menu.open) menu.close();
+  closeMusicDrawer();
+  setEnvelopeOpen(false);
   root.classList.remove('intro-done', 'is-revealed');
   root.classList.add('intro-active');
   intro.classList.remove('is-opening');
+  intro.classList.add('is-returning');
   intro.querySelector('.intro__stage').style.removeProperty('--push');
   main.inert = true;
+  topbar.inert = true;
   opening = false;
-  window.scrollTo(0, 0);
-  $('.intro__open').focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  doorBtn.focus({ preventScroll: true });
 }
 
 function finishIntro() {
   root.classList.add('intro-done');
   root.classList.remove('intro-active');
+  intro.classList.remove('is-returning');
   main.inert = false;
-  try { sessionStorage.setItem('doorsOpened', '1'); } catch {}
+  topbar.inert = false;
 }
 
-// Smallest zoom that puts every viewport corner inside the arched doorway, so the
-// camera ends up fully "through" the doors. Geometry matches frame.webp (720x1040 units).
+function scheduleAutoOpen(delayMs) {
+  window.clearTimeout(autoLetterTimer);
+  autoLetterTimer = window.setTimeout(() => {
+    if (envelope.dataset.open !== 'true') setEnvelopeOpen(true);
+  }, delayMs);
+}
+
+// Smallest zoom placing every viewport corner inside the arched doorway of frame.webp (720x1040).
 function pushScale(stage) {
-  const door = $('.intro__door').getBoundingClientRect();
+  const door = doorBtn.getBoundingClientRect();
   const k = door.width / 720;
   const left = door.left + 54 * k;
   const right = door.left + 666 * k;
@@ -84,15 +76,18 @@ function pushScale(stage) {
   return (hi * 1.04).toFixed(3);
 }
 
-function openDoors({ skip = false } = {}) {
-  if (opening && !skip) return;
+function openDoors({ immediate = false } = {}) {
+  if (opening && !immediate) return;
   opening = true;
-  if (skip) {
+  intro.classList.remove('is-returning');
+  if (immediate) {
     window.clearTimeout(openTimer);
     finishIntro();
     main.focus({ preventScroll: true });
+    scheduleAutoOpen(reduceMotion.matches ? 50 : 250);
     return;
   }
+  startLocalMusicIfConfigured();
   const stage = $('.intro__stage', intro);
   stage.style.setProperty('--push', pushScale(stage));
   intro.classList.add('is-opening');
@@ -100,24 +95,94 @@ function openDoors({ skip = false } = {}) {
   openTimer = window.setTimeout(() => {
     finishIntro();
     main.focus({ preventScroll: true });
-  }, reduceMotion.matches ? 700 : 3300);
+    scheduleAutoOpen(reduceMotion.matches ? 80 : 650);
+  }, reduceMotion.matches ? 650 : 3200);
 }
 
-$('.intro__door').addEventListener('click', () => openDoors());
-$('.intro__open').addEventListener('click', () => openDoors());
-$('.intro__skip').addEventListener('click', () => openDoors({ skip: true }));
-intro.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') openDoors({ skip: true });
+intro.addEventListener('click', () => openDoors());
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && root.classList.contains('intro-active')) openDoors({ immediate: true });
 });
+
+$('.doors-btn').addEventListener('click', showIntro);
+$('.menu__doors').addEventListener('click', showIntro);
 $('.footer__replay').addEventListener('click', showIntro);
 
-/* ---------------------------------------------------------------- menu */
+/* ---------------------------------------------------------------- vinyl music player */
+
+const musicBtn = $('.music-btn');
+const musicDrawer = $('#music-drawer');
+const spotifySlot = $('[data-spotify-slot]', musicDrawer);
+const localControls = $('.music-drawer__local', musicDrawer);
+const localToggle = $('.music-drawer__toggle', musicDrawer);
+const spotifyLink = $('.music-drawer__link', musicDrawer);
+let audio = null;
+let spotifyLoaded = false;
+
+if (MUSIC_SRC) {
+  audio = new Audio(MUSIC_SRC);
+  audio.loop = true;
+  audio.volume = 0.5;
+  localControls.hidden = false;
+  spotifySlot.hidden = true;
+  spotifyLink.hidden = true;
+  audio.addEventListener('play', () => setMusicPlayingUI(true));
+  audio.addEventListener('pause', () => setMusicPlayingUI(false));
+}
+
+function setMusicPlayingUI(playing) {
+  musicBtn.classList.toggle('is-playing', playing);
+  musicDrawer.classList.toggle('is-playing', playing);
+  localToggle.textContent = playing ? 'Pause' : 'Play';
+}
+
+function startLocalMusicIfConfigured() {
+  if (!audio || !audio.paused) return;
+  audio.play().catch(() => {});
+}
+
+function openMusicDrawer() {
+  if (!MUSIC_SRC && !spotifyLoaded) {
+    const iframe = document.createElement('iframe');
+    iframe.src = SPOTIFY_EMBED_URL;
+    iframe.title = "Can't Help Falling in Love by Elvis Presley on Spotify";
+    iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    iframe.loading = 'lazy';
+    spotifySlot.append(iframe);
+    spotifyLoaded = true;
+  }
+  musicDrawer.hidden = false;
+  musicBtn.setAttribute('aria-expanded', 'true');
+  musicBtn.classList.add('is-open');
+}
+
+function closeMusicDrawer() {
+  musicDrawer.hidden = true;
+  musicBtn.setAttribute('aria-expanded', 'false');
+  musicBtn.classList.remove('is-open');
+}
+
+musicBtn.addEventListener('click', () => {
+  if (musicDrawer.hidden) openMusicDrawer();
+  else closeMusicDrawer();
+});
+$('.music-drawer__close').addEventListener('click', closeMusicDrawer);
+localToggle.addEventListener('click', () => {
+  if (!audio) return;
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !musicDrawer.hidden) closeMusicDrawer();
+});
+
+/* ---------------------------------------------------------------- menu dialog */
 
 const menu = $('#menu');
 const menuBtn = $('.menu-btn');
 
-// A modal <dialog> gives focus containment, Escape and focus restoration natively.
 menuBtn.addEventListener('click', () => {
+  closeMusicDrawer();
   menu.showModal();
   menuBtn.setAttribute('aria-expanded', 'true');
   root.classList.add('menu-open');
@@ -128,6 +193,157 @@ menu.addEventListener('close', () => {
 });
 $('.menu__close').addEventListener('click', () => menu.close());
 for (const link of $$('a', menu)) link.addEventListener('click', () => menu.close());
+
+/* ---------------------------------------------------------------- toggleable olive / rose-red letter */
+
+const letter = $('#letter');
+const envelope = $('.envelope', letter);
+const letterSheet = $('#invite-card');
+const formalCard = $('.formal-card', letter);
+const letterToggle = $('.letter__toggle', letter);
+const letterControls = $$('[aria-controls="invite-card"]', letter);
+
+function setEnvelopeOpen(open, { focus = false } = {}) {
+  window.clearTimeout(autoLetterTimer);
+  envelope.dataset.open = String(open);
+  letter.dataset.open = String(open);
+  letterSheet.setAttribute('aria-hidden', String(!open));
+  letterSheet.inert = !open;
+  for (const el of letterControls) el.setAttribute('aria-expanded', String(open));
+  letterToggle.textContent = open ? 'Close Envelope' : 'Open Invitation & RSVP';
+  if (focus) {
+    window.setTimeout(() => {
+      if (open) formalCard.focus({ preventScroll: true });
+      else $('.seal', letter).focus();
+    }, reduceMotion.matches ? 50 : 600);
+  }
+}
+
+function toggleEnvelope() {
+  setEnvelopeOpen(envelope.dataset.open !== 'true', { focus: true });
+}
+
+$('.seal', letter).addEventListener('click', () => setEnvelopeOpen(true, { focus: true }));
+$('.envelope__flap', letter).addEventListener('click', toggleEnvelope);
+letterToggle.addEventListener('click', toggleEnvelope);
+for (const link of $$('.js-open-letter-link')) {
+  link.addEventListener('click', () => setEnvelopeOpen(true));
+}
+
+// Start with hidden letter inert so keyboard Tab doesn't enter closed form fields.
+letterSheet.setAttribute('aria-hidden', 'true');
+letterSheet.inert = true;
+
+/* ---------------------------------------------------------------- RSVP & mailing address form */
+
+const rsvpForm = $('#rsvp-form');
+const rsvpError = $('.rsvp-error', rsvpForm);
+const rsvpDone = $('#rsvp-done');
+const rsvpHeading = $('[data-rsvp-heading]', rsvpDone);
+const rsvpSummary = $('[data-rsvp-summary]', rsvpDone);
+const RSVP_STORAGE_KEY = 'minh_anh_quang_rsvp_v2';
+
+function showRsvpConfirmation(data, { focus = false } = {}) {
+  rsvpForm.hidden = true;
+  rsvpDone.hidden = false;
+  if (!RSVP_ENDPOINT) {
+    rsvpHeading.textContent = `Saved on this device, ${data.name}`;
+    rsvpSummary.textContent = `Preview mode: live address collection isn’t connected yet. Your entry (${data.address}) is saved locally here until submissions go live.`;
+  } else if (data.attending === 'no') {
+    rsvpHeading.textContent = `We’ll miss you, ${data.name}`;
+    rsvpSummary.textContent = `Thank you for sharing your address (${data.address}). We’ll still make sure a keepsake invitation finds its way to you.`;
+  } else {
+    rsvpHeading.textContent = `Thank you, ${data.name}!`;
+    rsvpSummary.textContent = `We’ve received your mailing address (${data.address}) so your formal invitation finds its way to you${data.attending === 'yes' ? ' — we can’t wait to celebrate in Hanoi!' : '.'}`;
+  }
+  if (focus) {
+    rsvpDone.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+    rsvpHeading.focus({ preventScroll: true });
+  }
+}
+
+function loadSavedRsvp() {
+  try {
+    const raw = localStorage.getItem(RSVP_STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved?.name || !saved?.address) return;
+    rsvpForm.elements.name.value = saved.name;
+    rsvpForm.elements.address.value = saved.address;
+    if (saved.details) rsvpForm.elements.details.value = saved.details;
+    if (saved.attending) {
+      const radio = $(`input[name="attending"][value="${saved.attending}"]`, rsvpForm);
+      if (radio) radio.checked = true;
+    }
+    showRsvpConfirmation(saved);
+  } catch {}
+}
+
+rsvpForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  rsvpError.hidden = true;
+  const name = rsvpForm.elements.name.value.trim();
+  const address = rsvpForm.elements.address.value.trim();
+  const details = rsvpForm.elements.details.value.trim();
+  const attending = rsvpForm.elements.attending.value || '';
+
+  if (!name) {
+    rsvpError.textContent = 'Please list the names the invitation should arrive to.';
+    rsvpError.hidden = false;
+    rsvpForm.elements.name.focus();
+    return;
+  }
+  if (!address) {
+    rsvpError.textContent = 'Please share your mailing address so we can send your invitation.';
+    rsvpError.hidden = false;
+    rsvpForm.elements.address.focus();
+    return;
+  }
+
+  const payload = {
+    name,
+    address,
+    details,
+    attending,
+    submittedAt: new Date().toISOString(),
+  };
+
+  const submitBtn = $('.rsvp-submit', rsvpForm);
+  if (RSVP_ENDPOINT) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending...';
+    try {
+      // FormData avoids CORS preflight so both Formspree and Google Apps Script accept it.
+      const body = new FormData();
+      for (const [k, v] of Object.entries(payload)) body.append(k, v);
+      const res = await fetch(RSVP_ENDPOINT, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch {
+      rsvpError.textContent = 'Could not send your details right now. Please try again in a moment.';
+      rsvpError.hidden = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Send My Address & RSVP';
+      return;
+    }
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Send My Address & RSVP';
+  }
+
+  try { localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(payload)); } catch {}
+  showRsvpConfirmation(payload, { focus: true });
+});
+
+$('.rsvp-done__edit', rsvpDone).addEventListener('click', () => {
+  rsvpDone.hidden = true;
+  rsvpForm.hidden = false;
+  rsvpForm.elements.name.focus();
+});
+
+loadSavedRsvp();
 
 /* ---------------------------------------------------------------- countdown */
 
@@ -147,8 +363,8 @@ function renderCountdown() {
   } else {
     message.hidden = false;
     message.textContent = c.state === 'today'
-      ? t('countdown.today')
-      : t('countdown.after').replace('{n}', c.daysSince).replace('{days}', c.daysSince === 1 ? 'day' : 'days');
+      ? 'Today is our wedding day!'
+      : `${c.daysSince} ${c.daysSince === 1 ? 'day' : 'days'} since our wedding in Hanoi. Thank you for celebrating with us!`;
   }
 }
 
@@ -157,32 +373,7 @@ function tick() {
   window.setTimeout(tick, 1000 - (Date.now() % 1000) + 10);
 }
 
-/* ---------------------------------------------------------------- envelope */
-
-const letter = $('#letter');
-const envelope = $('.envelope', letter);
-const card = $('.envelope__card', letter);
-
-// Reserve room above the envelope for the part of the card that slides out.
-function layoutEnvelope() {
-  const envH = envelope.offsetHeight;
-  const rise = card.offsetHeight - envH * 0.61;
-  envelope.style.setProperty('--rise', `${Math.round(rise)}px`);
-  letter.style.setProperty('--card-space', `${Math.max(0, Math.round(rise - envH * 0.05 + 16))}px`);
-}
-
-function openEnvelope() {
-  envelope.dataset.open = 'true';
-  letter.classList.add('is-open');
-  for (const el of $$('[aria-controls="invite-card"]', letter)) el.setAttribute('aria-expanded', 'true');
-  card.setAttribute('tabindex', '-1');
-  window.setTimeout(() => card.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 900);
-}
-
-$('.seal', letter).addEventListener('click', openEnvelope);
-$('.letter__open', letter).addEventListener('click', openEnvelope);
-
-/* ---------------------------------------------------------------- photos */
+/* ---------------------------------------------------------------- photo lightbox */
 
 const lightbox = $('.lightbox');
 for (const btn of $$('.polaroid')) {
@@ -199,7 +390,16 @@ for (const btn of $$('.polaroid')) {
 $('.lightbox__close').addEventListener('click', () => lightbox.close());
 lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
 
-/* ---------------------------------------------------------------- reveal */
+/* ---------------------------------------------------------------- scroll progress & reveals */
+
+function updateScroll() {
+  const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  root.style.setProperty('--scroll', Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4));
+  root.classList.toggle('is-scrolled', window.scrollY > 180);
+}
+window.addEventListener('scroll', updateScroll, { passive: true });
+window.addEventListener('resize', updateScroll, { passive: true });
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(updateScroll).observe(main);
 
 const io = new IntersectionObserver((entries) => {
   for (const entry of entries) {
@@ -208,19 +408,22 @@ const io = new IntersectionObserver((entries) => {
       io.unobserve(entry.target);
     }
   }
-}, { rootMargin: '0px 0px -12% 0px' });
+}, { rootMargin: '0px 0px -10% 0px' });
 for (const el of $$('.reveal')) io.observe(el);
 
 /* ---------------------------------------------------------------- start */
 
 window.__siteReady = true;
-applyLanguage(lang);
+// Recover cleanly if the head watchdog flipped to no-js on a slow connection.
+root.classList.replace('no-js', 'js');
 tick();
-window.addEventListener('resize', layoutEnvelope);
-document.fonts?.ready.then(layoutEnvelope);
+updateScroll();
 if (root.classList.contains('intro-done')) {
   main.inert = false;
+  topbar.inert = false;
+  if (location.hash === '#letter') setEnvelopeOpen(true);
 } else {
   root.classList.add('intro-active');
   main.inert = true;
+  topbar.inert = true;
 }

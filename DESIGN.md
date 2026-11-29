@@ -1,42 +1,42 @@
 # Design
 
-A wedding invitation you walk into. Painted garden doors open onto watercolor Hà Nội at golden hour, and the page continues as stationery.
+A luxury paper wedding invitation brought to life on the web: olive laser-cut lace arched doors tied with a blush silk bow part to reveal golden-hour Hanoi and an olive-and-rose-red interactive letter.
 
 ## Color
 
-From the couple's palette deck. Tokens live at the top of `css/styles.css`.
+Sampled from the couple's palette deck and stationery references. Tokens live at the top of `css/styles.css`.
 
-| Role | Token | Value | Source swatch |
-|---|---|---|---|
-| Paper | `--ivory` | #fbf7ee | |
-| Band: countdown | `--plum` | #672e4b | Plummed Depths |
-| Script headings | `--berry` | #86305a | Berry Wine |
-| Bougainvillea, focus | `--magenta` | #94116d | Magenta Lacquer |
-| Band: schedule | `--olive` | #6b6c40 | Commander Green |
-| Footer, dark text | `--olive-deep` | #4e4b38 | Dewy Mulch |
-| Greenery accents | `--leaf` | #587341 | Banana Palm |
-| Thê Húc bridge, map pins | `--red` | #a52a2f | Pompeian Red |
-| Numbers on plum | `--gold` | #daa31a | Fleur de Lis |
-| Gold text on light | `--gold-ink` | #8a6410 | darkened Fleur de Lis |
-| Sections | `--blush`, `--butter` | #f3e3e5, #f4eccb | 9302 C, Duckling |
+| Role | Token | Value |
+|---|---|---|
+| Cotton ivory paper | `--ivory` | #faf6ee |
+| Soft petal blush | `--blush` | #f4e6ea |
+| Dusty blush silk | `--blush-mid` | #dfbac5 |
+| Sage mist | `--sage-mist` | #ecefe3 |
+| Olive lace & envelope cover | `--olive` | #5f6b3a |
+| Deep olive velvet (countdown, footer) | `--olive-deep` | #3d4721 |
+| Deep rose-red (liner, formal invite, schedule band) | `--rose-red` | #560e28 |
+| Oxblood depth | `--rose-deep` | #3c0619 |
+| Antique champagne gold | `--gold`, `--gold-light` | #c7a45a, #ebd08d |
+| Body & secondary ink | `--ink`, `--ink-soft` | #322f25, #595342 |
 
-Text pairings meet WCAG AA: ivory on plum is about 9.5:1, ivory on olive about 5:1, and berry on ivory about 7.6:1.
+All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep olive ~6.4:1, ivory on deep rose-red ~12.4:1, rose-red on ivory ~11.1:1). Dark sections use `--gold-light` focus rings.
 
-## Type
+## Typography
 
-- Script: Pinyon Script for names, section titles and captions.
-- Text: Cormorant Garamond 500 for body copy, and 600 in uppercase with wide tracking for labels.
-- Both are self-hosted with Vietnamese subsets.
+- Display script: Pinyon Script for couple names, headings, and captions.
+- Editorial serif: Cormorant Garamond 500 for body copy, italic for romantic lines and form labels, and 600 tracked uppercase for dates and metadata.
+- Self-hosted WOFF2 fonts with SIL Open Font License files in `assets/fonts/`.
 
 ## Components
 
-- Intro doors: trellis frame with bougainvillea and kumquats, olive leaves with brass ring knockers, and a wall made from a box-shadow with a doorway-shaped hole.
-- Plum envelope with a lace flap, ivory wax seal (monogram QM) and a calla lily. The invitation card slides out.
-- Polaroids with washi tape (story), arch-framed portraits with a gold hairline (countdown, travel), a lace 9-slice card (schedule), a postcard with a Tháp Rùa stamp and postmark (travel), a numbered guidebook list with red pins (things to do), and accordion FAQs.
+- **Lace Doors:** Transparent openwork olive laser-cut baroque lace leaves (`door-left.webp`, `door-right.webp`), parting blush silk bow (`bow-left.webp`, `bow-right.webp`), and garden-rose arch frame (`frame.webp`).
+- **Interactive Letter:** Olive-green cotton cover (`envelope-body.webp`, `envelope-flap-front.webp`) with antique bronze `MQ` wax seal (`seal.svg`), hinging open in 3D to expose the deep rose-red peony liner (`envelope-flap-liner.webp`, `envelope-inside.webp`) and unfolding the baroque rose-red formal invitation + blush-ivory `Kindly RSVP` mailing-address card.
+- **Vinyl Music Drawer:** Spinning miniature vinyl button in the top bar opening an olive-and-gold sleeve drawer with Elvis Presley's *"Can't Help Falling in Love"* via Spotify embed (or optional local `MUSIC_SRC` audio).
+- **Stationery Sections:** Arched gold-rimmed portraits, polaroids with blush washi tape, 9-slice crochet-lace Wedding Weekend card, Hanoi travel postcard with Turtle Tower stamp and postmark, burgundy-pinned guidebook, FAQ accordion, and garden-rose garland footer (`garland.webp`).
 
 ## Motion
 
-- One authored opening. The leaves swing open into the garden (2.4 s), as in the reference video, then the camera pushes through the doorway; the zoom is solved so every viewport corner ends inside the arch. The scene settles from 1.16×, and the title writes itself in with a sweeping mask.
-- Elsewhere, motion is limited to the envelope opening and story items rising in.
-- Reduced motion replaces all of this with fades.
-- Animated art ships as WebP bitmaps, not SVG, so phones don't re-rasterize during the zoom.
+- Clicking anywhere on the lace doors unties the blush bow (0.65 s), swings the lace leaves inward (2.2 s, GPU-composited transforms), glides through the arch onto Hanoi, writes in "Save the Date", and gently unseals the envelope so the address form is ready in one click.
+- The top bar `Doors` control smoothly brings the closed doors back without reloading; the envelope toggles open and closed repeatedly via a 3D flap rotation paired with a `grid-template-rows` sheet expansion.
+- `prefers-reduced-motion: reduce` replaces 3D swings, sweeps, drawer slide-in, and vinyl spin with clean fades.
+- Seamless toroidal `paper.webp` provides cotton grain without tiling seams; animated assets ship as WebP bitmaps for smooth mobile compositing.

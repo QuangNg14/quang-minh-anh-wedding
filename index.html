@@ -1,321 +1,474 @@
 <!doctype html>
 <!--
-THESIS: A wedding invitation you walk into. Painted garden doors (after the
-couple's reference video) open onto watercolor Hà Nội at golden hour, and the page
-continues as stationery: plum envelope and wax seal, lace card, postcard,
-guidebook. Refuses the stock hero-plus-cards wedding template and the photo album.
-OWN-WORLD: The couple's palette deck: main olive, main plum, Fleur de Lis gold,
-bridesmaid pinks, new-olive leaf greens, on grained ivory. Pinyon Script with
-Cormorant Garamond small caps; lace, wax seal, calla lily, stamp, arches.
-STORY: Guests learn the date (19.12.2027) and city (Hà Nội), read the couple's
-story, learn what a Vietnamese wedding involves and how to travel, and know a
-formal invitation follows.
-FIRST VIEWPORT: Full-height olive trellis doors with names above and an "Open
-the doors" control below; after opening, Hà Nội with the plum script title
-writing itself in.
-FORM: Pinned by the couple's references and palette (no concept roll).
+THESIS: A luxury wedding invitation you physically unfasten and walk into.
+Olive laser-cut baroque lace arched doors tied with a blush silk bow part to
+reveal golden-hour watercolor Hanoi and an interactive olive-and-rose-red
+wedding letter holding the formal invitation and RSVP. Refuses the generic
+hero-plus-cards template and photo-album layout.
+OWN-WORLD: Olive-moss lace & envelope cardstock (#5f6b3a), deep rose-red /
+burgundy interior & invitation (#560e28), dusty blush silk (#dfbac5), antique
+champagne gold (#c7a45a) on seamless ivory cotton paper (#faf6ee). Pinyon
+Script paired with Cormorant Garamond; baroque lace, garden roses, wax seal,
+spinning vinyl sleeve, postcard & stamp.
+STORY: Guests unfasten the lace doors, immediately open (and re-close) the
+formal invitation & RSVP letter, count down to December 19, 2027, explore
+Minh Anh & Quang's story, see the Wedding Weekend starting with the Welcome &
+Rehearsal Dinner before the Betrothal, and plan their trip to Hanoi.
+FIRST VIEWPORT: Full-height olive laser-cut lace doors tied with a blush satin
+bow inside a garden-rose arch. Click anywhere on the doors to enter; return to
+the doors anytime from the top bar.
+FORM: Pinned by the couple's stationery, lace door, and palette references.
 -->
-<html lang="vi" class="no-js">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Quang & Minh Anh · 19.12.2027 · Hà Nội</title>
-  <meta name="description" content="Quang & Minh Anh về chung một nhà ngày 19.12.2027 tại Hà Nội.">
-  <meta name="theme-color" content="#fbf7ee">
+  <title>Minh Anh &amp; Quang · December 19, 2027 · Hanoi</title>
+  <meta name="description" content="Minh Anh &amp; Quang are getting married in Hanoi, Vietnam on December 19, 2027.">
+  <meta name="theme-color" content="#faf6ee">
   <meta name="robots" content="noindex, nofollow">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Quang & Minh Anh · 19.12.2027 · Hà Nội">
-  <meta property="og:description" content="Save the date: Quang & Minh Anh, Hà Nội, 19.12.2027.">
+  <meta property="og:title" content="Minh Anh &amp; Quang · December 19, 2027 · Hanoi">
+  <meta property="og:description" content="Save the date for Minh Anh &amp; Quang's wedding in Hanoi, Vietnam on December 19, 2027.">
   <link rel="icon" href="assets/art/seal.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/pinyon-script-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/cormorant-garamond-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/art/frame.webp" as="image">
   <link rel="preload" href="assets/art/door-left.webp" as="image">
   <link rel="preload" href="assets/art/door-right.webp" as="image">
+  <link rel="preload" href="assets/art/bow-left.webp" as="image">
+  <link rel="preload" href="assets/art/bow-right.webp" as="image">
   <link rel="preload" href="assets/art/hanoi.webp" as="image">
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/styles.css">
   <script>
-    // Runs before first paint: pick the language and whether the doors still need to open.
+    // Runs before first paint: decide whether to show the lace doors on entry.
     (function () {
       var root = document.documentElement;
       root.classList.replace('no-js', 'js');
       try {
         var params = new URLSearchParams(location.search);
-        var lang = params.get('lang') || localStorage.getItem('lang') ||
-          ((navigator.language || '').toLowerCase().indexOf('vi') === 0 ? 'vi' : 'en');
-        root.lang = lang === 'en' ? 'en' : 'vi';
-        if (sessionStorage.getItem('doorsOpened') || location.hash || params.get('intro') === '0') {
+        if (location.hash || params.get('intro') === '0') {
           root.classList.add('intro-done');
+        } else {
+          root.classList.add('intro-active');
         }
       } catch (e) {}
-      // If the module never runs, fall back to the static Vietnamese page.
+      // If the module fails to load, fall back cleanly to the static readable page.
       setTimeout(function () {
-        if (window.__siteReady) return;
-        root.classList.replace('js', 'no-js');
-        root.lang = 'vi';
+        if (!window.__siteReady) {
+          root.classList.remove('intro-active');
+          root.classList.replace('js', 'no-js');
+        }
       }, 2500);
     })();
   </script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <div class="topbar">
-    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu" data-i18n="menu.open">Mục lục</button>
-    <div class="lang" role="group" aria-label="Ngôn ngữ" data-i18n-attr="aria-label:lang.label">
-      <button type="button" class="lang__btn" data-lang="vi" aria-pressed="true">VI</button>
-      <button type="button" class="lang__btn" data-lang="en" aria-pressed="false">EN</button>
-    </div>
-  </div>
+  <div class="scroll-progress" aria-hidden="true"></div>
 
-  <dialog class="menu" id="menu" aria-label="Các mục trên trang" data-i18n-attr="aria-label:menu.label">
+  <header class="topbar" aria-label="Site controls">
+    <button type="button" class="topbar__pill doors-btn" aria-label="Return to the doors">
+      <svg class="icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+        <path d="M4 18V9a6 6 0 0 1 12 0v9M10 3v15M2.5 18h15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <span>Doors</span>
+    </button>
+
+    <a href="#top" class="topbar__monogram script" aria-label="Minh Anh and Quang — back to top">M &amp; Q</a>
+
+    <div class="topbar__right">
+      <button type="button" class="topbar__pill music-btn" aria-expanded="false" aria-controls="music-drawer" aria-label="Music player: Can't Help Falling in Love by Elvis Presley">
+        <span class="vinyl-mini" aria-hidden="true"></span>
+        <span>Music</span>
+      </button>
+      <button type="button" class="topbar__pill menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
+    </div>
+  </header>
+
+  <!-- Floating Vinyl Music Sleeve Drawer (lazy-loads official Spotify embed or controls local licensed audio) -->
+  <aside class="music-drawer" id="music-drawer" aria-label="Our Song music player" hidden>
+    <div class="music-drawer__head">
+      <div class="vinyl-disc" aria-hidden="true">
+        <span class="vinyl-disc__label">MQ</span>
+      </div>
+      <div class="music-drawer__meta">
+        <p class="music-drawer__kicker">Our Song</p>
+        <p class="music-drawer__track">Can’t Help Falling in Love</p>
+        <p class="music-drawer__artist">Elvis Presley</p>
+      </div>
+      <button type="button" class="music-drawer__close" aria-label="Close music player">&times;</button>
+    </div>
+    <div class="music-drawer__body">
+      <div class="music-drawer__local" hidden>
+        <button type="button" class="music-drawer__toggle">Play</button>
+      </div>
+      <div class="music-drawer__embed" data-spotify-slot></div>
+      <a class="music-drawer__link" href="https://open.spotify.com/track/44AyOl4qVkzS48vBsbNXaC" target="_blank" rel="noopener">Open in Spotify</a>
+    </div>
+  </aside>
+
+  <dialog class="menu" id="menu" aria-label="Page sections">
+    <img class="menu__floral" src="assets/art/garland.webp" width="340" height="120" alt="" aria-hidden="true">
     <nav>
-    <ul class="menu__list">
-      <li><a href="#story" data-i18n="nav.story">Chuyện của chúng mình</a></li>
-      <li><a href="#schedule" data-i18n="nav.schedule">Lịch trình</a></li>
-      <li><a href="#travel" data-i18n="nav.travel">Đi lại &amp; lưu trú</a></li>
-      <li><a href="#explore" data-i18n="nav.explore">Khám phá Hà Nội</a></li>
-      <li><a href="#faq" data-i18n="nav.faq">Hỏi đáp</a></li>
-    </ul>
+      <ul class="menu__list">
+        <li><a href="#letter" class="js-open-letter-link">Invitation &amp; RSVP</a></li>
+        <li><a href="#countdown">Countdown</a></li>
+        <li><a href="#story">Our Story</a></li>
+        <li><a href="#schedule">Wedding Weekend</a></li>
+        <li><a href="#travel">Travel &amp; Stay</a></li>
+        <li><a href="#explore">Things to Do</a></li>
+        <li><a href="#faq">FAQs</a></li>
+      </ul>
     </nav>
-    <button type="button" class="menu__close" data-i18n="menu.close">Đóng</button>
+    <div class="menu__actions">
+      <button type="button" class="menu__doors">Return to the Doors</button>
+      <button type="button" class="menu__close">Close</button>
+    </div>
   </dialog>
 
+  <!-- Act I: Laser-cut olive filigree lace arched doors tied with a blush silk bow. Click anywhere on the doors to enter. -->
   <div class="intro" id="intro">
     <div class="intro__stage">
       <div class="intro__top">
-        <p class="intro__invite" data-i18n="intro.invite">Trân trọng kính mời</p>
-        <p class="intro__names script">Quang <span class="amp">&amp;</span> Minh Anh</p>
-        <p class="intro__place" data-i18n="intro.place">19 · 12 · 2027 · Hà Nội</p>
+        <p class="intro__invite">Together with their families</p>
+        <p class="intro__names script">Minh Anh <span class="amp">&amp;</span> Quang</p>
+        <p class="intro__place">December 19, 2027 · Hanoi</p>
       </div>
-      <button type="button" class="intro__door" aria-label="Mở cánh cửa để vào trang" data-i18n-attr="aria-label:intro.doors">
-        <span class="intro__frame" aria-hidden="true"></span>
+      <button type="button" class="intro__door" aria-label="Click the lace doors to enter Minh Anh and Quang's wedding invitation">
+        <span class="intro__glow" aria-hidden="true"></span>
         <span class="intro__leaf intro__leaf--left" aria-hidden="true"></span>
         <span class="intro__leaf intro__leaf--right" aria-hidden="true"></span>
+        <span class="intro__frame" aria-hidden="true"></span>
+        <span class="intro__bow intro__bow--left" aria-hidden="true"></span>
+        <span class="intro__bow intro__bow--right" aria-hidden="true"></span>
       </button>
-      <div class="intro__bottom">
-        <button type="button" class="intro__open" data-i18n="intro.open">Mở cửa</button>
-        <button type="button" class="intro__skip" data-i18n="intro.skip">Bỏ qua</button>
-      </div>
+      <p class="intro__whisper" aria-hidden="true">Tap the doors to enter</p>
     </div>
   </div>
 
   <main id="main" tabindex="-1">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero__art" aria-hidden="true"></div>
-      <div class="hero__text">
-        <h1 class="hero__title script" id="hero-title" data-i18n="hero.title">Hẹn ngày chung đôi</h1>
-        <p class="hero__names">Quang <span class="amp">&amp;</span> Minh Anh</p>
-        <p class="hero__date"><time datetime="2027-12-19">19 · 12 · 2027</time></p>
-        <p class="hero__place" data-i18n="hero.place">Hà Nội · Việt Nam</p>
+    <!-- Act II: Revealed watercolor Hanoi + Interactive Olive & Rose-Red Invitation Letter -->
+    <section class="entrance" id="top" aria-labelledby="hero-title">
+      <div class="entrance__art" aria-hidden="true"></div>
+      <div class="entrance__veil" aria-hidden="true"></div>
+
+      <div class="entrance__header">
+        <h1 class="hero__title script" id="hero-title">Save the Date</h1>
+        <p class="hero__names">Minh Anh <span class="amp">&amp;</span> Quang</p>
+        <p class="hero__meta"><time datetime="2027-12-19">December 19, 2027</time> · Hanoi, Vietnam</p>
       </div>
-      <a class="hero__scroll" href="#countdown"><span data-i18n="hero.scroll">Xem tiếp</span></a>
+
+      <div class="letter" id="letter" data-open="false">
+        <div class="envelope-stage">
+          <img class="envelope__bouquet envelope__bouquet--left" src="assets/art/bouquet.webp" width="322" height="322" alt="" aria-hidden="true">
+          <img class="envelope__bouquet envelope__bouquet--right" src="assets/art/bouquet.webp" width="322" height="322" alt="" aria-hidden="true">
+
+          <div class="envelope" data-open="false">
+            <!-- Smooth CSS-grid headroom so the flipped rose-red flap never clips or jumps -->
+            <div class="envelope__headroom" aria-hidden="true"><div class="envelope__headroom-inner"></div></div>
+
+            <div class="envelope__shell">
+              <div class="envelope__back" aria-hidden="true"></div>
+              <div class="envelope__peek" aria-hidden="true">
+                <span class="envelope__peek-monogram script">M &amp; Q</span>
+              </div>
+              <div class="envelope__pocket" aria-hidden="true"></div>
+
+              <!-- Hinged 3D flap: olive-green lace cover outside, deep rose-red peony liner inside -->
+              <button type="button" class="envelope__flap" aria-controls="invite-card" aria-expanded="false" aria-label="An invitation from Minh Anh and Quang — open or close envelope">
+                <span class="envelope__flap-front" aria-hidden="true">
+                  <span class="envelope__from">An invitation from</span>
+                  <span class="envelope__names script">Minh Anh <span class="amp">&amp;</span> Quang</span>
+                </span>
+                <span class="envelope__flap-back" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="seal" aria-controls="invite-card" aria-expanded="false" aria-label="Open wedding invitation">
+                <span aria-hidden="true">MQ</span>
+              </button>
+            </div>
+
+            <!-- Smoothly unfolding formal invitation + RSVP letter emerging from the open envelope -->
+            <div class="letter-sheet" id="invite-card">
+              <div class="letter-sheet__inner">
+                <!-- Formal baroque deep rose-red invitation card -->
+                <article class="formal-card" tabindex="-1" aria-label="Formal wedding invitation">
+                  <div class="formal-card__frame">
+                    <p class="formal-card__lead">Together with their families</p>
+                    <h2 class="formal-card__names script">Minh Anh <span class="amp">&amp;</span> Quang</h2>
+                    <p class="formal-card__invite">request the honour of your presence<br>at the celebration of their marriage</p>
+                    <div class="formal-card__rule" aria-hidden="true"><span></span></div>
+                    <p class="formal-card__date">Sunday · December 19, 2027</p>
+                    <p class="formal-card__place">Hanoi, Vietnam</p>
+                    <p class="formal-card__note">Venue &amp; ceremony schedule details to follow</p>
+                  </div>
+                </article>
+
+                <!-- Blush-ivory Mailing Address & RSVP card -->
+                <section class="rsvp-card" aria-labelledby="rsvp-title">
+                  <div class="rsvp-crest" aria-hidden="true"><span class="script">M &amp; Q</span></div>
+                  <h3 class="rsvp-card__title script" id="rsvp-title">Kindly RSVP</h3>
+                  <p class="rsvp-card__sub">We’re getting ready to send out our formal invitations! Please share your information with us so we can make sure your invite finds its way to you.</p>
+
+                  <form class="rsvp-form" id="rsvp-form" method="post" novalidate>
+                    <div class="field">
+                      <label for="rsvp-name">Who will the invitation arrive to? Please list your names: <span aria-hidden="true">*</span></label>
+                      <input id="rsvp-name" name="name" type="text" required autocomplete="name" placeholder="e.g. Alex &amp; Jordan Chen">
+                    </div>
+
+                    <div class="field">
+                      <label for="rsvp-address">What’s your mailing address? <span aria-hidden="true">*</span></label>
+                      <textarea id="rsvp-address" name="address" rows="2" required autocomplete="street-address" placeholder="Street, apartment/unit, city, state/postal code, country"></textarea>
+                    </div>
+
+                    <div class="field">
+                      <label for="rsvp-details">Any additional details we need to know with your mailing address?</label>
+                      <textarea id="rsvp-details" name="details" rows="2" placeholder="Gate code, email, phone, or dietary notes (optional)"></textarea>
+                    </div>
+
+                    <fieldset class="field field--choice">
+                      <legend>Do you expect to celebrate with us in Hanoi? <span class="optional">(optional)</span></legend>
+                      <div class="choice-row">
+                        <label class="choice-pill">
+                          <input type="radio" name="attending" value="yes">
+                          <span>Joyfully Accepts</span>
+                        </label>
+                        <label class="choice-pill">
+                          <input type="radio" name="attending" value="no">
+                          <span>Regretfully Declines</span>
+                        </label>
+                      </div>
+                    </fieldset>
+
+                    <p class="rsvp-error" role="alert" hidden></p>
+
+                    <button type="submit" class="rsvp-submit">Send My Address &amp; RSVP</button>
+                  </form>
+
+                  <div class="rsvp-done" id="rsvp-done" role="status" aria-live="polite" hidden>
+                    <p class="rsvp-done__heading script" tabindex="-1" data-rsvp-heading>Thank you!</p>
+                    <p class="rsvp-done__summary" data-rsvp-summary></p>
+                    <button type="button" class="rsvp-done__edit">Update details</button>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="letter__toggle" aria-controls="invite-card" aria-expanded="false">Open Invitation &amp; RSVP</button>
+      </div>
+
+      <a class="entrance__scroll" href="#countdown"><span>Continue</span></a>
     </section>
 
+    <!-- Countdown -->
     <section class="countdown" id="countdown" aria-labelledby="countdown-title">
-      <figure class="arch arch--light">
-        <img src="assets/photos/colonnade-600.webp" srcset="assets/photos/colonnade-600.webp 600w, assets/photos/colonnade-900.webp 900w" sizes="(min-width: 46rem) 18rem, 62vw" width="600" height="750" alt="Quang và Minh Anh nắm tay nhau đi dưới hành lang mái vòm trắng" data-i18n-attr="alt:countdown.photo" loading="lazy" decoding="async">
+      <figure class="arch">
+        <img src="assets/photos/colonnade-600.webp" srcset="assets/photos/colonnade-600.webp 600w, assets/photos/colonnade-900.webp 900w" sizes="(min-width: 46rem) 18rem, 62vw" width="600" height="750" alt="Minh Anh and Quang walking hand in hand beneath a white arched colonnade" loading="lazy" decoding="async">
       </figure>
-      <h2 class="countdown__title script" id="countdown-title" data-i18n="countdown.title">Chương mới của chúng mình bắt đầu sau</h2>
+      <h2 class="countdown__title script" id="countdown-title">Our next chapter begins in</h2>
       <div class="countdown__clock" role="timer" aria-atomic="true">
-        <div class="countdown__unit"><span class="countdown__num" data-unit="days">–</span><span class="countdown__label" data-i18n="countdown.days">Ngày</span></div>
-        <div class="countdown__unit"><span class="countdown__num" data-unit="hours">–</span><span class="countdown__label" data-i18n="countdown.hours">Giờ</span></div>
-        <div class="countdown__unit"><span class="countdown__num" data-unit="minutes">–</span><span class="countdown__label" data-i18n="countdown.minutes">Phút</span></div>
-        <div class="countdown__unit"><span class="countdown__num" data-unit="seconds">–</span><span class="countdown__label" data-i18n="countdown.seconds">Giây</span></div>
+        <div class="countdown__unit"><span class="countdown__num" data-unit="days">–</span><span class="countdown__label">Days</span></div>
+        <div class="countdown__unit"><span class="countdown__num" data-unit="hours">–</span><span class="countdown__label">Hours</span></div>
+        <div class="countdown__unit"><span class="countdown__num" data-unit="minutes">–</span><span class="countdown__label">Minutes</span></div>
+        <div class="countdown__unit"><span class="countdown__num" data-unit="seconds">–</span><span class="countdown__label">Seconds</span></div>
       </div>
       <p class="countdown__message" hidden></p>
-      <p class="countdown__note" data-i18n="countdown.note">Đếm đến 00:00 ngày 19.12.2027 theo giờ Hà Nội (GMT+7). Giờ làm lễ sẽ được báo sau.</p>
     </section>
 
-    <section class="letter" id="letter" aria-labelledby="letter-title">
-      <h2 class="letter__title script" id="letter-title" data-i18n="letter.title">Một lá thư cho bạn</h2>
-      <div class="envelope" data-open="false">
-        <img class="envelope__lily" src="assets/art/calla.svg" width="120" height="420" alt="" aria-hidden="true">
-        <div class="envelope__inside" aria-hidden="true"></div>
-        <div class="envelope__slot">
-          <div class="envelope__card" id="invite-card">
-            <p class="card__invite" data-i18n="card.invite">Trân trọng kính mời bạn</p>
-            <p class="card__to" data-i18n="card.to">tới dự lễ thành hôn của</p>
-            <p class="card__names script">Nhật Quang <span class="amp">&amp;</span> Minh Anh</p>
-            <p class="card__date" data-i18n="card.date">Chủ nhật · 19 · 12 · 2027</p>
-            <p class="card__place" data-i18n="card.place">Hà Nội, Việt Nam</p>
-            <p class="card__note" data-i18n="card.note">Thiệp mời chính thức sẽ được gửi sau</p>
-          </div>
-        </div>
-        <div class="envelope__pocket" aria-hidden="true"></div>
-        <div class="envelope__flap" aria-hidden="true">
-          <div class="envelope__flap-front">
-            <p class="envelope__from" data-i18n="letter.from">Thư của</p>
-            <p class="envelope__names script">Quang <span class="amp">&amp;</span> Minh Anh</p>
-          </div>
-          <div class="envelope__flap-back"></div>
-        </div>
-        <button type="button" class="seal" aria-controls="invite-card" aria-expanded="false" aria-label="Mở thiệp mời" data-i18n-attr="aria-label:letter.seal"><span aria-hidden="true">QM</span></button>
-      </div>
-      <button type="button" class="letter__open" aria-controls="invite-card" aria-expanded="false" data-i18n="letter.open">Mở thiệp</button>
-    </section>
-
+    <!-- Our Story -->
     <section class="story" id="story" aria-labelledby="story-title">
-      <h2 class="section-title script" id="story-title" data-i18n="story.title">Chuyện của chúng mình</h2>
+      <h2 class="section-title script" id="story-title">Our Story</h2>
       <ol class="story__list">
         <li class="moment reveal">
-          <p class="moment__date"><time datetime="2019-11-15T17:55">15 · 11 · 2019</time></p>
-          <h3 class="moment__title script" data-i18n="story.1.title">Ngày bắt đầu</h3>
-          <p class="moment__text" data-i18n="story.1.text">Một thầy giáo dạy toán, cô học trò duy nhất, và một căn phòng đầy nến viết tên em. Học phí đến giờ em vẫn còn nợ.</p>
-          <button type="button" class="polaroid" data-full="assets/photos/first-question-2019-720.webp" aria-label="Xem ảnh lớn" data-i18n-attr="aria-label:photo.view">
-            <img src="assets/photos/first-question-2019-480.webp" srcset="assets/photos/first-question-2019-480.webp 480w, assets/photos/first-question-2019-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Nến xếp hình trái tim quanh chữ NMA giữa những cánh hoa hồng và bóng bay" data-i18n-attr="alt:story.1.alt" loading="lazy" decoding="async">
-            <span class="polaroid__caption" data-i18n="story.1.caption">Lời tỏ tình</span>
+          <p class="moment__date"><time datetime="2019-11-15T17:55">November 15, 2019</time></p>
+          <h3 class="moment__title script">Where it began</h3>
+          <p class="moment__text">One math tutor, his only student, and a room glowing with candles spelling her initials. She still owes him the tuition.</p>
+          <button type="button" class="polaroid" data-full="assets/photos/first-question-2019-720.webp" aria-label="View larger photo">
+            <img src="assets/photos/first-question-2019-480.webp" srcset="assets/photos/first-question-2019-480.webp 480w, assets/photos/first-question-2019-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Candles arranged in a heart around the letters NMA with rose petals and balloons" loading="lazy" decoding="async">
+            <span class="polaroid__caption">The first question</span>
           </button>
         </li>
         <li class="moment reveal">
           <p class="moment__date"><time datetime="2021">2021</time></p>
-          <h3 class="moment__title script" data-i18n="story.2.title">Cùng nhau viết code</h3>
-          <p class="moment__text" data-i18n="story.2.text">Hai đứa cùng xây NerdInvestor, một trang mô phỏng đầu tư chứng khoán S&amp;P 500.</p>
+          <h3 class="moment__title script">Coding side by side</h3>
+          <p class="moment__text">Together we built NerdInvestor, an S&amp;P 500 stock-market simulator coded from scratch.</p>
         </li>
         <li class="moment reveal">
-          <p class="moment__date"><time datetime="2022-11-29">29 · 11 · 2022</time></p>
-          <h3 class="moment__title script" data-i18n="story.3.title">Ba năm, và mãi mãi phía trước</h3>
-          <p class="moment__text" data-i18n="story.3.text">Kỷ niệm ba năm bên nhau ở Washington, D.C.</p>
+          <p class="moment__date"><time datetime="2022-11-29">November 29, 2022</time></p>
+          <h3 class="moment__title script">Three years down, forever to go</h3>
+          <p class="moment__text">Celebrating our third anniversary together in Washington, D.C.</p>
         </li>
         <li class="moment reveal">
-          <p class="moment__date"><time datetime="2024-11-08">08 · 11 · 2024</time></p>
-          <h3 class="moment__title script" data-i18n="story.4.title">Đồng sáng lập Pathwise</h3>
-          <p class="moment__text" data-i18n="story.4.text">Cùng nhau ra mắt Pathwise: từ người yêu thành cả đồng sáng lập.</p>
+          <p class="moment__date"><time datetime="2024-11-08">November 8, 2024</time></p>
+          <h3 class="moment__title script">Co-founders</h3>
+          <p class="moment__text">We launched Pathwise together: partners in life, and now in building dreams too.</p>
         </li>
         <li class="moment reveal">
-          <p class="moment__date" data-i18n="story.5.date">Rồi một tối</p>
-          <h3 class="moment__title script" data-i18n="story.5.title">Lời cầu hôn</h3>
-          <p class="moment__text" data-i18n="story.5.text">Một vòm hoa, rất nhiều nến, một chiếc nhẫn, và một câu trả lời: có.</p>
-          <button type="button" class="polaroid" data-full="assets/photos/proposal-720.webp" aria-label="Xem ảnh lớn" data-i18n-attr="aria-label:photo.view">
-            <img src="assets/photos/proposal-480.webp" srcset="assets/photos/proposal-480.webp 480w, assets/photos/proposal-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Ảnh đen trắng: Quang quỳ gối cầu hôn Minh Anh dưới vòm hoa và nến" data-i18n-attr="alt:story.5.alt" loading="lazy" decoding="async">
-            <span class="polaroid__caption" data-i18n="story.5.caption">Lời cầu hôn</span>
+          <p class="moment__date">Then, one evening</p>
+          <h3 class="moment__title script">The proposal</h3>
+          <p class="moment__text">An arch of flowers, a pathway of candles, one ring, and one answer: yes.</p>
+          <button type="button" class="polaroid" data-full="assets/photos/proposal-720.webp" aria-label="View larger photo">
+            <img src="assets/photos/proposal-480.webp" srcset="assets/photos/proposal-480.webp 480w, assets/photos/proposal-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Black and white photo of Quang kneeling to propose to Minh Anh beneath a candlelit flower arch" loading="lazy" decoding="async">
+            <span class="polaroid__caption">The proposal</span>
           </button>
         </li>
         <li class="moment reveal">
-          <p class="moment__date"><time datetime="2026-06-26">26 · 06 · 2026</time></p>
-          <h3 class="moment__title script" data-i18n="story.6.title">Kết hôn ở New York</h3>
-          <p class="moment__text" data-i18n="story.6.text">Chúng mình đăng ký kết hôn ở New York, và hẹn nhau một đám cưới thật trọn vẹn ở Hà Nội.</p>
-          <button type="button" class="polaroid" data-full="assets/photos/city-hall-2026-720.webp" aria-label="Xem ảnh lớn" data-i18n-attr="aria-label:photo.view">
-            <img src="assets/photos/city-hall-2026-480.webp" srcset="assets/photos/city-hall-2026-480.webp 480w, assets/photos/city-hall-2026-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Quang ôm và hôn Minh Anh trước cánh cửa đồng, pháo giấy dưới chân" data-i18n-attr="alt:story.6.alt" loading="lazy" decoding="async">
+          <p class="moment__date"><time datetime="2026-06-26">June 26, 2026</time></p>
+          <h3 class="moment__title script">Married in New York</h3>
+          <p class="moment__text">We signed our marriage papers in New York City, and promised each other a joyful wedding celebration home in Hanoi.</p>
+          <button type="button" class="polaroid" data-full="assets/photos/city-hall-2026-720.webp" aria-label="View larger photo">
+            <img src="assets/photos/city-hall-2026-480.webp" srcset="assets/photos/city-hall-2026-480.webp 480w, assets/photos/city-hall-2026-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Quang dipping Minh Anh into a kiss in front of bronze doors with confetti around them" loading="lazy" decoding="async">
             <span class="polaroid__caption">New York City Hall</span>
           </button>
         </li>
         <li class="moment moment--last reveal">
-          <p class="moment__date"><time datetime="2027-12-19">19 · 12 · 2027</time></p>
-          <h3 class="moment__title script" data-i18n="story.7.title">Và bây giờ, Hà Nội</h3>
-          <p class="moment__text" data-i18n="story.7.text">Chúng mình mong được gặp bạn ở đó.</p>
+          <p class="moment__date"><time datetime="2027-12-19">December 19, 2027</time></p>
+          <h3 class="moment__title script">And now, Hanoi</h3>
+          <p class="moment__text">We cannot wait to celebrate with you there.</p>
         </li>
       </ol>
     </section>
 
+    <!-- Wedding Weekend & Schedule (Welcome/Rehearsal Dinner BEFORE The Betrothal) -->
     <section class="schedule" id="schedule" aria-labelledby="schedule-title">
-      <div class="lace-card">
-        <h2 class="lace-card__title script" id="schedule-title" data-i18n="schedule.title">Lịch trình</h2>
-        <p class="lace-card__date" data-i18n="schedule.date">Chủ nhật · 19 · 12 · 2027</p>
-        <dl class="lace-card__rows">
-          <div><dt data-i18n="schedule.event">Lễ thành hôn &amp; tiệc cưới</dt><dd data-i18n="schedule.eventValue">Giờ và địa điểm sẽ được cập nhật</dd></div>
-          <div><dt data-i18n="schedule.city">Thành phố</dt><dd data-i18n="schedule.cityValue">Hà Nội, Việt Nam</dd></div>
-          <div><dt data-i18n="schedule.dress">Trang phục</dt><dd data-i18n="schedule.dressValue">Sẽ báo cùng thiệp mời</dd></div>
-        </dl>
-        <p class="lace-card__cal-label" data-i18n="schedule.calendar">Lưu vào lịch</p>
-        <div class="lace-card__cal">
-          <a class="pill" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=%C4%90%C3%A1m%20c%C6%B0%E1%BB%9Bi%20Quang%20%26%20Minh%20Anh&amp;dates=20271219/20271220&amp;location=H%C3%A0%20N%E1%BB%99i%2C%20Vi%E1%BB%87t%20Nam" data-i18n-attr="href:schedule.gcal" target="_blank" rel="noopener">Google Calendar</a>
-          <a class="pill" href="assets/quang-minh-anh-wedding.ics" download data-i18n="schedule.ics">Apple / Outlook (.ics)</a>
-        </div>
-      </div>
-      <div class="guide">
-        <h3 class="guide__title script" data-i18n="guide.title">Đám cưới Việt, đôi điều nhỏ</h3>
-        <p class="guide__lead" data-i18n="guide.lead">Nếu đây là lần đầu bạn dự một đám cưới Việt, đây là những nghi lễ thường gặp. Thiệp mời sẽ ghi rõ bạn được mời dự phần nào.</p>
-        <ol class="guide__list">
-          <li><h4 data-i18n="guide.1.name">Lễ ăn hỏi</h4><p data-i18n="guide.1.text">Nhà trai mang mâm quả sang nhà gái để xin cưới, hai gia đình chính thức gặp mặt.</p></li>
-          <li><h4 data-i18n="guide.2.name">Lễ rước dâu</h4><p data-i18n="guide.2.text">Nhà trai đến đón cô dâu, đôi vợ chồng thắp hương trước bàn thờ tổ tiên hai họ.</p></li>
-          <li><h4 data-i18n="guide.3.name">Tiệc cưới</h4><p data-i18n="guide.3.text">Bữa tiệc lớn cùng gia đình và bạn bè. Khách thường mừng cưới bằng phong bì.</p></li>
+      <div class="lace-card reveal">
+        <h2 class="lace-card__title script" id="schedule-title">Wedding Weekend</h2>
+        <p class="lace-card__date">December 2027 · Hanoi, Vietnam</p>
+        <p class="lace-card__intro">Your formal invitation will confirm exact times, venues, and which gatherings you are invited to attend.</p>
+
+        <ol class="weekend-list">
+          <li class="weekend-item">
+            <span class="weekend-item__num" aria-hidden="true">I</span>
+            <div class="weekend-item__body">
+              <h3>Welcome &amp; Rehearsal Dinner</h3>
+              <p class="weekend-item__meta">Before the betrothal · Date, time &amp; venue to be announced</p>
+              <p>An intimate evening to welcome guests arriving in Hanoi, share a meal, and raise a first toast before the celebrations begin.</p>
+            </div>
+          </li>
+          <li class="weekend-item">
+            <span class="weekend-item__num" aria-hidden="true">II</span>
+            <div class="weekend-item__body">
+              <h3>The Betrothal</h3>
+              <p class="weekend-item__meta">Traditional engagement ceremony · Details to follow</p>
+              <p>A cherished Vietnamese ritual where Quang’s family presents ceremonial gift trays to Minh Anh’s family as the two families formally unite.</p>
+            </div>
+          </li>
+          <li class="weekend-item">
+            <span class="weekend-item__num" aria-hidden="true">III</span>
+            <div class="weekend-item__body">
+              <h3>The Bridal Procession</h3>
+              <p class="weekend-item__meta">Wedding morning · Details to follow</p>
+              <p>The groom’s family arrives to welcome the bride, and Minh Anh &amp; Quang light incense before both families’ ancestral altars for blessings.</p>
+            </div>
+          </li>
+          <li class="weekend-item">
+            <span class="weekend-item__num" aria-hidden="true">IV</span>
+            <div class="weekend-item__body">
+              <h3>Ceremony &amp; Wedding Banquet</h3>
+              <p class="weekend-item__meta">Sunday, December 19, 2027 · Hanoi, Vietnam · Venue &amp; dress code to follow</p>
+              <p>Our celebration with family and friends: dinner, toasts, and dancing into the night. Guests traditionally present a wedding envelope at the banquet.</p>
+            </div>
+          </li>
         </ol>
+
+        <p class="lace-card__cal-label">Save to Calendar</p>
+        <div class="lace-card__cal">
+          <a class="pill" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Minh%20Anh%20%26%20Quang%27s%20Wedding&amp;dates=20271219/20271220&amp;location=Hanoi%2C%20Vietnam&amp;details=Wedding%20celebration%20in%20Hanoi.%20Venue%20and%20schedule%20details%20to%20follow." target="_blank" rel="noopener">Google Calendar</a>
+          <a class="pill" href="assets/minh-anh-quang-wedding.ics" download>Apple / Outlook (.ics)</a>
+        </div>
       </div>
     </section>
 
+    <!-- Travel & Stay -->
     <section class="travel" id="travel" aria-labelledby="travel-title">
-      <figure class="arch arch--dark">
-        <img src="assets/photos/registration-2026-600.webp" srcset="assets/photos/registration-2026-600.webp 600w, assets/photos/registration-2026-900.webp 900w" sizes="(min-width: 46rem) 18rem, 62vw" width="600" height="750" alt="Quang và Minh Anh cười tươi trước tòa thị chính New York, cầm thư viết cho nhau và bó hoa rum trắng" data-i18n-attr="alt:travel.photo" loading="lazy" decoding="async">
-        <figcaption class="script" data-i18n="travel.caption">Hẹn bạn ở Hà Nội</figcaption>
+      <figure class="arch reveal">
+        <img src="assets/photos/registration-2026-600.webp" srcset="assets/photos/registration-2026-600.webp 600w, assets/photos/registration-2026-900.webp 900w" sizes="(min-width: 46rem) 18rem, 62vw" width="600" height="750" alt="Minh Anh and Quang smiling outside New York City Hall holding their vow booklets and white flowers" loading="lazy" decoding="async">
+        <figcaption class="script">Meet us in Hanoi</figcaption>
       </figure>
-      <article class="postcard">
+      <article class="postcard reveal">
         <div class="postcard__left">
-          <h2 class="postcard__title script" id="travel-title" data-i18n="travel.title">Đi lại &amp; lưu trú</h2>
-          <p class="postcard__lead" data-i18n="travel.lead">Vài điều nhỏ cho bạn ở xa.</p>
+          <h2 class="postcard__title script" id="travel-title">Travel &amp; Stay</h2>
+          <p class="postcard__lead">A few helpful notes for guests travelling from afar.</p>
         </div>
         <div class="postcard__right">
           <div class="postcard__stamp" aria-hidden="true">
             <img src="assets/art/stamp.svg" width="132" height="160" alt="" loading="lazy">
-            <span class="postmark">Hà Nội<br>19.12.2027</span>
+            <span class="postmark">Hanoi<br>19.12.2027</span>
           </div>
           <dl class="postcard__lines">
-            <div><dt data-i18n="travel.fly">Bay đến</dt><dd data-i18n="travel.flyText">Sân bay quốc tế Nội Bài (HAN), cách phố cổ khoảng 45 phút đi ô tô.</dd></div>
-            <div><dt data-i18n="travel.ride">Di chuyển</dt><dd data-i18n="travel.rideText">Grab và Green SM (trước đây là Xanh SM) là hai ứng dụng gọi xe phổ biến, có cả ô tô và xe máy. Uber không hoạt động ở Việt Nam.</dd></div>
-            <div><dt data-i18n="travel.stay">Nơi ở</dt><dd data-i18n="travel.stayText">Quanh hồ Hoàn Kiếm và phố cổ để đi bộ khám phá, hoặc khu Tây Hồ nếu bạn thích yên tĩnh bên hồ. Gợi ý khách sạn sẽ gửi kèm thiệp mời.</dd></div>
-            <div><dt data-i18n="travel.weather">Thời tiết</dt><dd data-i18n="travel.weatherText">Tháng 12 ở Hà Nội se lạnh và hanh khô, khoảng 15–20°C. Nhớ mang áo khoác nhẹ.</dd></div>
+            <div><dt>Flying in</dt><dd>Noi Bai International Airport (HAN), roughly 45 minutes by car from the Old Quarter.</dd></div>
+            <div><dt>Getting around</dt><dd>Grab and Green SM (formerly Xanh SM) are the go-to ride apps for cars and motorbikes. Uber does not operate in Vietnam.</dd></div>
+            <div><dt>Where to stay</dt><dd>Stay near Hoan Kiem Lake and the Old Quarter to explore on foot, or West Lake for a quieter lakeside setting. Hotel recommendations will follow with the invitation.</dd></div>
+            <div><dt>Weather</dt><dd>December in Hanoi is crisp and dry, around 15–20°C (59–68°F). Bring a warm coat or jacket for the evening.</dd></div>
           </dl>
         </div>
       </article>
     </section>
 
+    <!-- Things to Do in Hanoi -->
     <section class="explore" id="explore" aria-labelledby="explore-title">
-      <h2 class="section-title script" id="explore-title" data-i18n="explore.title">Khám phá Hà Nội</h2>
-      <div class="explore__group">
-        <h3 class="explore__heading" data-i18n="explore.see">Ghé thăm</h3>
+      <h2 class="section-title script" id="explore-title">Things to Do in Hanoi</h2>
+      <div class="explore__group reveal">
+        <h3 class="explore__heading">Places to See</h3>
         <ol class="explore__list">
-          <li><h4 data-i18n="explore.1.name">Hồ Hoàn Kiếm &amp; đền Ngọc Sơn</h4><p data-i18n="explore.1.text">Trái tim thành phố. Đi qua cầu Thê Húc đỏ để vào đền; tối cuối tuần, các phố quanh hồ thành phố đi bộ.</p></li>
-          <li><h4 data-i18n="explore.2.name">Phố cổ</h4><p data-i18n="explore.2.text">Những con phố "Hàng" nhỏ hẹp, mỗi phố từng gắn với một nghề.</p></li>
-          <li><h4 data-i18n="explore.3.name">Văn Miếu – Quốc Tử Giám</h4><p data-i18n="explore.3.text">Trường đại học đầu tiên của Việt Nam, từ năm 1076.</p></li>
-          <li><h4 data-i18n="explore.4.name">Nhà hát Lớn</h4><p data-i18n="explore.4.text">Công trình kiến trúc thời Pháp, hoàn thành năm 1911.</p></li>
-          <li><h4 data-i18n="explore.5.name">Hồ Tây &amp; chùa Trấn Quốc</h4><p data-i18n="explore.5.text">Ngắm hoàng hôn bên ngôi chùa cổ nhất Hà Nội.</p></li>
-          <li><h4 data-i18n="explore.6.name">Bảo tàng Dân tộc học</h4><p data-i18n="explore.6.text">Câu chuyện của 54 dân tộc Việt Nam.</p></li>
+          <li><h4>Hoan Kiem Lake &amp; Ngoc Son Temple</h4><p>The heart of the city. Cross the crimson The Huc Bridge to the island temple; on weekend evenings the lakefront streets open to pedestrians.</p></li>
+          <li><h4>The Old Quarter</h4><p>Historic narrow lanes, each traditionally named after the craft or trade once sold along it.</p></li>
+          <li><h4>Temple of Literature</h4><p>Courtyards, pavilions, and the site of Vietnam’s first national university, founded in 1076.</p></li>
+          <li><h4>Hanoi Opera House</h4><p>Grand French-era landmark in the city center, completed in 1911.</p></li>
+          <li><h4>West Lake &amp; Tran Quoc Pagoda</h4><p>Golden sunset walks beside Hanoi’s oldest Buddhist pagoda.</p></li>
+          <li><h4>Vietnam Museum of Ethnology</h4><p>Architecture, textiles, and living stories from Vietnam’s 54 ethnic groups.</p></li>
         </ol>
       </div>
-      <div class="explore__group">
-        <h3 class="explore__heading" data-i18n="explore.trips">Đi xa một chút</h3>
+      <div class="explore__group reveal">
+        <h3 class="explore__heading">Day Trips</h3>
         <ol class="explore__list">
-          <li><h4 data-i18n="explore.7.name">Ninh Bình · Tràng An</h4><p data-i18n="explore.7.text">Đi thuyền giữa núi đá vôi, khoảng 2 giờ đi ô tô.</p></li>
-          <li><h4 data-i18n="explore.8.name">Vịnh Hạ Long</h4><p data-i18n="explore.8.text">Di sản thiên nhiên thế giới, khoảng 2,5–3 giờ đi ô tô. Nên ở lại một đêm trên thuyền.</p></li>
+          <li><h4>Ninh Binh &amp; Trang An</h4><p>Peaceful rowboat journeys winding through towering limestone karsts, about 2 hours by car.</p></li>
+          <li><h4>Ha Long Bay</h4><p>A UNESCO World Heritage seascape of emerald water and limestone islands, roughly 2.5–3 hours away. Stay overnight on a cruise if you can.</p></li>
         </ol>
       </div>
-      <div class="explore__group">
-        <h3 class="explore__heading" data-i18n="explore.eat">Ăn gì</h3>
+      <div class="explore__group reveal">
+        <h3 class="explore__heading">What to Eat</h3>
         <ul class="explore__menu">
-          <li><h4 data-i18n="explore.9.name">Phở bò</h4><p data-i18n="explore.9.text">Bữa sáng kiểu Hà Nội.</p></li>
-          <li><h4 data-i18n="explore.10.name">Bún chả</h4><p data-i18n="explore.10.text">Thịt nướng than hoa, bún và rau thơm.</p></li>
-          <li><h4 data-i18n="explore.11.name">Chả cá</h4><p data-i18n="explore.11.text">Cá nghệ thì là, xèo xèo ngay tại bàn.</p></li>
-          <li><h4 data-i18n="explore.12.name">Bánh cuốn</h4><p data-i18n="explore.12.text">Bánh cuốn nóng mỏng tang.</p></li>
-          <li><h4 data-i18n="explore.13.name">Cà phê trứng</h4><p data-i18n="explore.13.text">Món cà phê ra đời ở Hà Nội.</p></li>
+          <li><h4>Beef Noodle Soup</h4><p>Fragrant slow-simmered broth — the quintessential Hanoi breakfast (Pho).</p></li>
+          <li><h4>Charcoal-Grilled Pork</h4><p>Smoky pork served with rice vermicelli, herbs, and dipping broth (Bun Cha).</p></li>
+          <li><h4>Turmeric Dill Fish</h4><p>Pan-sizzled right at your table with fresh dill and peanuts (Cha Ca).</p></li>
+          <li><h4>Steamed Rice Rolls</h4><p>Delicate warm rice crepes filled with seasoned pork and mushrooms (Banh Cuon).</p></li>
+          <li><h4>Hanoi Egg Coffee</h4><p>Velvety whipped custard over rich Vietnamese roast — born right here in Hanoi.</p></li>
         </ul>
       </div>
     </section>
 
+    <!-- FAQs -->
     <section class="faq" id="faq" aria-labelledby="faq-title">
-      <h2 class="section-title script" id="faq-title" data-i18n="faq.title">Hỏi đáp</h2>
-      <div class="faq__list">
-        <details><summary data-i18n="faq.1.q">Tôi có cần thị thực không?</summary><p><span data-i18n="faq.1.a">Phần lớn khách quốc tế, kể cả hộ chiếu Mỹ, cần thị thực. Bạn có thể xin thị thực điện tử (e-visa) trực tuyến; nên nộp trước vài tuần tại</span> <a href="https://evisa.gov.vn/" target="_blank" rel="noopener">evisa.gov.vn</a>.</p></details>
-        <details><summary data-i18n="faq.2.q">Thanh toán thế nào?</summary><p data-i18n="faq.2.a">Việt Nam dùng đồng (VND). Khách sạn và nhà hàng nhận thẻ; quán ăn đường phố và chợ chủ yếu dùng tiền mặt. ATM có ở khắp nơi.</p></details>
-        <details><summary data-i18n="faq.3.q">Dùng điện thoại thế nào?</summary><p data-i18n="faq.3.a">SIM hoặc eSIM du lịch của Viettel, Vinaphone hay MobiFone được bán ở sân bay và trực tuyến.</p></details>
-        <details><summary data-i18n="faq.4.q">Ổ cắm điện ra sao?</summary><p data-i18n="faq.4.a">Điện 220V; phần lớn ổ cắm nhận phích hai chân dẹt hoặc tròn. Mang theo bộ chuyển đổi đa năng và kiểm tra thiết bị ghi 100–240V.</p></details>
-        <details><summary data-i18n="faq.5.q">Nên mặc gì?</summary><p data-i18n="faq.5.a">Chúng mình sẽ báo trang phục cùng thiệp mời. Tối tháng 12 trời se lạnh, nhớ mang thêm áo khoác.</p></details>
-        <details><summary data-i18n="faq.6.q">Còn quà cưới?</summary><p data-i18n="faq.6.a">Có bạn ở đó đã là món quà ý nghĩa nhất với chúng mình. Theo phong tục, khách thường mừng cưới bằng phong bì tại tiệc.</p></details>
-        <details><summary data-i18n="faq.7.q">Xác nhận tham dự thế nào?</summary><p data-i18n="faq.7.a">Thiệp mời chính thức, kèm cách xác nhận tham dự, sẽ được gửi sau.</p></details>
+      <h2 class="section-title script" id="faq-title">FAQs</h2>
+      <div class="faq__list reveal">
+        <details><summary>Do I need a visa to visit Vietnam?</summary><p>Most international guests, including US passport holders, require a visa. You can apply online for an e-visa a few weeks in advance at <a href="https://evisa.gov.vn/" target="_blank" rel="noopener">evisa.gov.vn</a>.</p></details>
+        <details><summary>How do I pay for things?</summary><p>Vietnam uses the Vietnamese dong (VND). Hotels and sit-down restaurants take cards; street food stalls and markets are mostly cash. ATMs are widely available.</p></details>
+        <details><summary>How do I stay connected?</summary><p>Tourist SIM cards and eSIMs from Viettel, Vinaphone, or MobiFone are easy to purchase at Noi Bai Airport or online before departure.</p></details>
+        <details><summary>What about power plugs and voltage?</summary><p>Vietnam runs on 220V at 50Hz, and most outlets accept two-pin flat or round plugs. Bring a universal adapter and confirm your electronics support 100–240V.</p></details>
+        <details><summary>What should I wear?</summary><p>We will share dress code details with the formal invitation. December evenings in Hanoi can be crisp, so bring a light coat or shawl.</p></details>
+        <details><summary>What about wedding gifts?</summary><p>Having you travel to celebrate with us is truly the greatest gift. By local custom, guests who wish to give traditionally bring a wedding envelope to the banquet.</p></details>
+        <details><summary>How do I RSVP?</summary><p>You can open our <a href="#letter" class="js-open-letter-link">invitation letter at the top of the page</a> anytime to submit or update your RSVP.</p></details>
       </div>
     </section>
 
+    <!-- Footer with garden rose garland -->
     <footer class="footer">
-      <img class="footer__lily" src="assets/art/calla.svg" width="120" height="420" alt="" aria-hidden="true" loading="lazy">
-      <span class="footer__seal" aria-hidden="true">QM</span>
-      <p class="footer__title script" data-i18n="footer.title">Hẹn gặp bạn ở Hà Nội</p>
-      <p class="footer__names">Quang <span class="amp">&amp;</span> Minh Anh · 19 · 12 · 2027</p>
-      <p class="footer__note" data-i18n="footer.note">Thiệp mời chính thức sẽ được gửi sau.</p>
-      <button type="button" class="footer__replay" data-i18n="footer.replay">Mở lại cánh cửa</button>
+      <img class="footer__garland" src="assets/art/garland.webp" width="510" height="180" alt="" aria-hidden="true" loading="lazy">
+      <span class="footer__seal" aria-hidden="true">MQ</span>
+      <p class="footer__title script">See you in Hanoi</p>
+      <p class="footer__names">Minh Anh <span class="amp">&amp;</span> Quang · December 19, 2027</p>
+      <p class="footer__note">Formal venue &amp; ceremony details will follow.</p>
+      <button type="button" class="footer__replay">Return to the Doors</button>
     </footer>
   </main>
 
-  <dialog class="lightbox" aria-label="Ảnh" data-i18n-attr="aria-label:photo.dialog">
-    <button type="button" class="lightbox__close" data-i18n="photo.close">Đóng</button>
+  <dialog class="lightbox" aria-label="Photo preview">
+    <button type="button" class="lightbox__close">Close</button>
   </dialog>
 </body>
 </html>

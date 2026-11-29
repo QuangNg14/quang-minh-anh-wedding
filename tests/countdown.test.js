@@ -6,7 +6,7 @@ import { WEDDING_START, VENUE_UTC_OFFSET_MINUTES } from '../js/config.js';
 const target = Date.parse(WEDDING_START);
 const at = (iso) => getCountdown(Date.parse(iso), target, VENUE_UTC_OFFSET_MINUTES);
 
-test('wedding starts at midnight Hà Nội, which is 17:00 UTC the day before', () => {
+test('wedding starts at 00:00 Hanoi time, which is 17:00 UTC the day before', () => {
   assert.equal(target, Date.UTC(2027, 11, 18, 17, 0, 0));
 });
 
@@ -19,21 +19,18 @@ test('never shows zero before the moment arrives', () => {
   assert.deepEqual(getCountdown(target - 1, target, VENUE_UTC_OFFSET_MINUTES), { state: 'before', days: 0, hours: 0, minutes: 0, seconds: 1 });
 });
 
-test('the whole wedding day in Hà Nội is "today"', () => {
+test('the whole wedding day in Hanoi is "today"', () => {
   assert.deepEqual(at('2027-12-19T00:00:00+07:00'), { state: 'today' });
   assert.deepEqual(at('2027-12-19T23:59:59+07:00'), { state: 'today' });
 });
 
-test('after midnight Hà Nội the wedding is in the past', () => {
+test('after midnight Hanoi time the wedding is in the past', () => {
   assert.deepEqual(at('2027-12-20T00:00:00+07:00'), { state: 'after', daysSince: 1 });
   assert.deepEqual(at('2028-12-19T12:00:00+07:00'), { state: 'after', daysSince: 366 });
 });
 
-test('a guest in New York sees the Hà Nội moment, not their local midnight', () => {
-  // 23:00 on 18 Dec in Hà Nội is 11:00 the same day in New York.
+test('a guest in New York sees the Hanoi moment, not their local midnight', () => {
   assert.deepEqual(at('2027-12-18T11:00:00-05:00'), { state: 'before', days: 0, hours: 1, minutes: 0, seconds: 0 });
-  // 18 Dec evening in New York is already the wedding day in Hà Nội.
   assert.deepEqual(at('2027-12-18T23:30:00-05:00'), { state: 'today' });
-  // 19 Dec evening in New York is already 20 Dec in Hà Nội.
   assert.deepEqual(at('2027-12-19T20:00:00-05:00'), { state: 'after', daysSince: 1 });
 });

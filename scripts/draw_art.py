@@ -1,14 +1,11 @@
-"""Generate the hand-painted look SVG art in assets/art from code.
+"""Generate procedural watercolor & luxury stationery art in assets/art.
 
-Everything is drawn procedurally with seeded randomness, so the output is
-stable between runs. Watercolor character comes from wobbly edges, layered
-translucent washes and pigment-pooled ink lines baked into the geometry.
-Paper grain is multiplied inside each piece.
+Everything is built deterministically with seeded randomness. Painterly character
+comes from multi-tier ruffled petals, translucent watercolor blooms, cut-paper
+bevel highlights, and a mathematically seamless periodic cotton-paper texture.
 
-The animated pieces (door leaves, frame, Hà Nội scene) are rendered to WebP
-bitmaps with resvg: phones scale a bitmap on the GPU cheaply, but re-rasterize
-complex SVG at every new zoom level, which stalls the door animation. Small
-static stationery pieces ship as SVG.
+Complex animated and botanical pieces are rasterized to high-DPI WebP via resvg
+so mobile browsers animate them smoothly on the GPU without SVG re-raster stalls.
 
 Usage: pip install pillow resvg_py && python scripts/draw_art.py
 """
@@ -23,33 +20,44 @@ from PIL import Image, ImageFilter
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "art"
 
-# Palette from the couple's color deck: main olive, main plum, Fleur de Lis /
-# Gold Coast golds, bridesmaid pinks and the "new olive" leaf greens.
-DOOR = "#9a9d61"
-DOOR_LIGHT = "#b9bb83"
-DOOR_DARK = "#7e8149"
-INK = "#4f5230"
-LATTICE = "#8f9354"
-SPRIG = "#8a8f55"
-FLOWER = "#a3196f"
-FLOWER_LIGHT = "#de86b0"
-FLOWER_DARK = "#6e1048"
-POLLEN = "#f2d36b"
-LEAF = "#587341"
-LEAF_LIGHT = "#93ab66"
-LEAF_DARK = "#3e5d31"
-ORANGE = "#e39f2e"
-ORANGE_LIGHT = "#f6cf73"
-ORANGE_DARK = "#c07a12"
-BRIDGE = "#a52a2f"
-BRIDGE_DARK = "#7a1e25"
-STONE = "#dccaa2"
-STONE_DARK = "#bba57a"
-STONE_INK = "#6f604c"
+# Palette sampled directly from the couple's color deck and luxury stationery references:
+# olive/moss green, deep rose-red / burgundy, dusty blush pink, ivory, antique champagne gold.
+OLIVE = "#5f6b3a"
+OLIVE_LIGHT = "#7d8856"
+OLIVE_MID = "#6b7646"
+OLIVE_DARK = "#455025"
+OLIVE_DEEP = "#343d1b"
+LATTICE = "#8b9260"
+SPRIG = "#7c8551"
 
+ROSE_RED = "#5c0e29"
+ROSE_DEEP = "#3e0619"
+ROSE_MID = "#781c3d"
+ROSE_BRIGHT = "#9b3356"
+ROSE_BLUSH = "#dfbac5"
+ROSE_PETAL = "#eed5dc"
+ROSE_PALE = "#f9eff2"
 
-DECIMALS = 1  # large scenes round to whole units to keep files small
-PAPER = {}  # paper texture bytes by format, filled by paper_texture()
+RIBBON = "#d3839b"
+RIBBON_LIGHT = "#f0c8d4"
+RIBBON_DARK = "#a15069"
+RIBBON_DEEP = "#7c364d"
+
+LEAF = "#536434"
+LEAF_LIGHT = "#88965d"
+LEAF_DARK = "#36441f"
+GOLD = "#c7a45a"
+GOLD_LIGHT = "#ecd59c"
+GOLD_DARK = "#856728"
+
+BRIDGE = "#962835"
+BRIDGE_DARK = "#681622"
+STONE = "#decda7"
+STONE_DARK = "#bca67c"
+STONE_INK = "#6a5c49"
+
+DECIMALS = 1
+PAPER = {}
 
 
 def f(v):
@@ -70,20 +78,19 @@ class Smooth:
         return sum(a * math.sin(fr * x + ph) for fr, ph, a in self.terms) / self.norm
 
 
-def resample(poly, step, closed):
+def resample(poly_pts, step, closed):
     pts = []
-    pairs = list(zip(poly, poly[1:] + ([poly[0]] if closed else [])))
+    pairs = list(zip(poly_pts, poly_pts[1:] + ([poly_pts[0]] if closed else [])))
     for a, b in pairs:
         n = max(1, round(math.dist(a, b) / step))
         pts += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
     if not closed:
-        pts.append(poly[-1])
+        pts.append(poly_pts[-1])
     return pts
 
 
-def wobble(rng, poly, amp, step=5, closed=True, freq=0.05):
-    """Push points along their normals by smooth noise: a hand-drawn edge."""
-    pts = resample(poly, step, closed)
+def wobble(rng, poly_pts, amp, step=5, closed=True, freq=0.05):
+    pts = resample(poly_pts, step, closed)
     nz = Smooth(rng, freq)
     out, s, n = [], 0.0, len(pts)
     for i, p in enumerate(pts):
@@ -99,7 +106,6 @@ def wobble(rng, poly, amp, step=5, closed=True, freq=0.05):
 
 
 def d(pts, closed=True):
-    """Catmull-Rom spline through points, as an SVG path."""
     n = len(pts)
     if n < 3:
         return "M" + " L".join(f"{f(x)},{f(y)}" for x, y in pts)
@@ -119,12 +125,12 @@ def poly(pts, closed=True):
     return "M" + " L".join(f"{f(x)},{f(y)}" for x, y in pts) + ("Z" if closed else "")
 
 
-def ellipse_pts(cx, cy, rx, ry, n=40, start=0.0, end=math.tau):
+def ellipse_pts(cx, cy, rx, ry, n=36, start=0.0, end=math.tau):
     return [(cx + rx * math.cos(start + (end - start) * i / n), cy + ry * math.sin(start + (end - start) * i / n)) for i in range(n + (0 if end - start >= math.tau else 1))]
 
 
 def blob(rng, cx, cy, rx, ry, amp=0.18, rot=0.0):
-    pts = ellipse_pts(0, 0, rx, ry, 36)
+    pts = ellipse_pts(0, 0, rx, ry, 32)
     nz = Smooth(rng, 1.6)
     c, s = math.cos(rot), math.sin(rot)
     out = []
@@ -169,28 +175,28 @@ class Svg:
         self.cache[key] = f"url(#{gid})"
         return self.cache[key]
 
-    def symbol(self, key, build):
-        """Define reusable art once in <defs>; returns its id."""
-        if key not in self.cache:
-            sid = self.uid("s")
-            self.defs.append(f'<g id="{sid}">{build()}</g>')
-            self.cache[key] = sid
-        return self.cache[key]
-
     def clip(self, path_d, evenodd=False):
         cid = self.uid("c")
         rule = ' clip-rule="evenodd"' if evenodd else ""
         self.defs.append(f'<clipPath id="{cid}"><path d="{path_d}"{rule}/></clipPath>')
         return f"url(#{cid})"
 
-    def grain(self, tile, clip_d=None, opacity=0.9, fmt="webp", evenodd=False):
-        """Multiply the paper texture over the art drawn so far (optionally clipped)."""
-        if "paper" not in self.cache:
+    def symbol(self, key, build):
+        if key not in self.cache:
+            sid = self.uid("s")
+            self.defs.append(f'<g id="{sid}">{build()}</g>')
+            self.cache[key] = sid
+        return self.cache[key]
+
+    def grain(self, tile, clip_d=None, opacity=0.85, fmt="png", evenodd=False):
+        if ("paper", tile, fmt) not in self.cache:
             data = base64.b64encode(PAPER[fmt]).decode()
-            self.defs.append(f'<pattern id="paper" width="{tile}" height="{tile}" patternUnits="userSpaceOnUse"><image href="data:image/{fmt};base64,{data}" width="{tile}" height="{tile}"/></pattern>')
-            self.cache["paper"] = True
+            pid = self.uid("p")
+            self.defs.append(f'<pattern id="{pid}" width="{tile}" height="{tile}" patternUnits="userSpaceOnUse"><image href="data:image/{fmt};base64,{data}" width="{tile}" height="{tile}"/></pattern>')
+            self.cache[("paper", tile, fmt)] = pid
+        pid = self.cache[("paper", tile, fmt)]
         clip = f' clip-path="{self.clip(clip_d, evenodd)}"' if clip_d else ""
-        self.add(f'<rect width="{self.w}" height="{self.h}" fill="url(#paper)" opacity="{opacity}" style="mix-blend-mode:multiply"{clip}/>')
+        self.add(f'<rect width="{self.w}" height="{self.h}" fill="url(#{pid})" opacity="{opacity}" style="mix-blend-mode:multiply"{clip}/>')
 
     def markup(self):
         return (
@@ -203,7 +209,7 @@ class Svg:
         (OUT / name).write_text(svg, encoding="utf-8")
         print(f"assets/art/{name}  {len(svg) // 1024} KB")
 
-    def raster(self, name, zoom, quality=80):
+    def raster(self, name, zoom, quality=84):
         png = bytes(resvg_py.svg_to_bytes(svg_string=self.markup(), zoom=zoom))
         im = Image.open(io.BytesIO(png))
         if im.mode == "RGBA" and im.getextrema()[3][0] == 255:
@@ -212,8 +218,7 @@ class Svg:
         print(f"assets/art/{name}  {im.width}x{im.height}  {(OUT / name).stat().st_size // 1024} KB")
 
 
-def wash(svg, rng, shape_d, fill, blooms=(), edge=None, edge_w=1.4, edge_op=0.5, opacity=1.0):
-    """A watercolor fill: base wash, clipped pigment blooms, pooled edge."""
+def wash(svg, rng, shape_d, fill, blooms=(), edge=None, edge_w=1.3, edge_op=0.5, opacity=1.0):
     op_attr = f' opacity="{opacity}"' if opacity != 1 else ""
     if not blooms and edge:
         return f'<path d="{shape_d}" fill="{fill}" stroke="{edge}" stroke-width="{edge_w}" stroke-opacity="{edge_op}" stroke-linejoin="round"{op_attr}/>'
@@ -222,14 +227,14 @@ def wash(svg, rng, shape_d, fill, blooms=(), edge=None, edge_w=1.4, edge_op=0.5,
         cid = svg.clip(shape_d)
         parts.append(f'<g clip-path="{cid}">')
         for cx, cy, rx, ry, color, op in blooms:
-            parts.append(f'<path d="{d(blob(rng, cx, cy, rx, ry, 0.25, rng.uniform(0, 3)))}" fill="{color}" opacity="{op}"/>')
+            parts.append(f'<path d="{d(blob(rng, cx, cy, rx, ry, 0.24, rng.uniform(0, 3)))}" fill="{color}" opacity="{op}"/>')
         parts.append("</g>")
     if edge:
         parts.append(f'<path d="{shape_d}" fill="none" stroke="{edge}" stroke-width="{edge_w}" stroke-opacity="{edge_op}" stroke-linejoin="round"/>')
     return "".join(parts)
 
 
-def ink(pts, color=INK, w=1.6, op=0.85, closed=False):
+def ink(pts, color=OLIVE_DARK, w=1.5, op=0.85, closed=False):
     return f'<path d="{d(pts, closed)}" fill="none" stroke="{color}" stroke-width="{w}" stroke-opacity="{op}" stroke-linecap="round" stroke-linejoin="round"/>'
 
 
@@ -238,190 +243,450 @@ def rotate(pts, ang, ox=0, oy=0):
     return [(ox + x * c - y * s, oy + x * s + y * c) for x, y in pts]
 
 
-# ---------------------------------------------------------------- botanicals
+# ---------------------------------------------------------------- botanicals: garden roses & peonies
 
 
 def leaf(svg, rng, x, y, ang, length, width, colors=(LEAF, LEAF_LIGHT, LEAF_DARK)):
-    """Lanceolate leaf from base (x, y) pointing at angle ang (radians, 0 = up).
-
-    Drawn once per (palette, variant) at length 100 and placed with <use>.
-    """
+    """Painterly olive / rose leaf with subtle midrib and side veins."""
     base, light, dark = colors
     variant = rng.randrange(3)
 
     def build():
         r = random.Random(variant * 97 + len(base))
         w = 100 * width / length
-        local = [(w * math.sin(math.pi * i / 8) ** 0.8 * (1 - 0.25 * i / 8), -100 * i / 8) for i in range(9)]
-        left = [(-px * r.uniform(0.82, 1.0), py) for px, py in reversed(local[1:-1])]
-        grad = svg.linear([(0, light, 1), (1, base, 1)], 0, 0, 1, 1)
-        body = f'<path d="{d(local + left)}" fill="{grad}" stroke="{dark}" stroke-width="{f(100 / length)}" stroke-opacity="0.55"/>'
-        rib = f'<path d="M0,-5 Q{f(w * 0.1)},-50 0,-92" fill="none" stroke="{light}" stroke-width="{f(90 / length)}" stroke-opacity="0.7"/>'
+        local = [(w * math.sin(math.pi * i / 8) ** 0.78 * (1 - 0.18 * i / 8), -100 * i / 8) for i in range(9)]
+        left = [(-px * r.uniform(0.84, 1.0), py) for px, py in reversed(local[1:-1])]
+        grad = svg.linear([(0, light, 1), (0.6, base, 1), (1, dark, 1)], 0, 0, 1, 1)
+        body = f'<path d="{d(local + left)}" fill="{grad}" stroke="{dark}" stroke-width="{f(95 / length)}" stroke-opacity="0.5"/>'
+        rib = f'<path d="M0,-4 Q{f(w * 0.08)},-50 0,-93" fill="none" stroke="{light}" stroke-width="{f(85 / length)}" stroke-opacity="0.65"/>'
         return body + rib
 
     sid = svg.symbol(("leaf", colors, variant, round(width / length, 2)), build)
-    return f'<use href="#{sid}" transform="translate({f(x)} {f(y)}) rotate({f(math.degrees(ang))}) scale({f(length / 100 + 0.004)})"/>'.replace(" scale(", " scale(")
+    return f'<use href="#{sid}" transform="translate({f(x)} {f(y)}) rotate({f(math.degrees(ang))}) scale({f(length / 100 + 0.004)})"/>'
 
 
-def flower(svg, rng, cx, cy, size, rot):
-    """Five pointed, slightly pinwheeled petals (mandevilla / bougainvillea feel)."""
-    grad = svg.radial([(0, FLOWER_LIGHT, 1), (0.45, FLOWER, 1), (1, FLOWER_DARK, 1)], fx=0.5, fy=0.5)
-    parts = []
-    for k in range(5):
-        a = rot + k * math.tau / 5 + rng.uniform(-0.08, 0.08)
-        s = size * rng.uniform(0.9, 1.08)
-        petal = [(0, 0), (-0.34 * s, -0.3 * s), (-0.38 * s, -0.7 * s), (-0.05 * s, -1.0 * s), (0.2 * s, -0.78 * s), (0.22 * s, -0.36 * s)]
-        pts = rotate(wobble(rng, petal, s * 0.025, step=3), a, cx, cy)
-        parts.append(wash(svg, rng, d(pts), grad, edge=FLOWER_DARK, edge_w=0.9, edge_op=0.5))
-        vein = rotate([(0, -0.12 * s), (-0.07 * s, -0.55 * s)], a, cx, cy)
-        parts.append(ink(vein, FLOWER_DARK, 0.8, 0.35))
-    parts.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(size * 0.2)}" fill="{FLOWER_DARK}" opacity="0.55"/>')
-    parts.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(size * 0.11)}" fill="{POLLEN}"/>')
-    return "".join(parts)
+def eucalyptus_branch(svg, rng, x, y, ang, length, pairs=5, colors=("#6a7948", "#98a472", "#47542b")):
+    """Soft arching eucalyptus/olive sprig with paired rounded leaves."""
+    out = []
+    curve = rotate([(0, 0), (length * 0.06, -length * 0.45), (-length * 0.04, -length)], ang, x, y)
+    out.append(ink(curve, colors[2], 1.5, 0.75))
+    for i in range(1, pairs + 1):
+        t = i / (pairs + 0.4)
+        bx = x + (curve[2][0] - x) * t + math.sin(t * math.pi) * length * 0.04 * math.cos(ang)
+        by = y + (curve[2][1] - y) * t + math.sin(t * math.pi) * length * 0.04 * math.sin(ang)
+        sz = (1.05 - 0.45 * t) * length * 0.18
+        for side in (-1, 1):
+            la = ang + side * (0.72 + rng.uniform(-0.1, 0.1))
+            out.append(leaf(svg, rng, bx, by, la, sz * 1.45, sz * 0.72, colors))
+    out.append(leaf(svg, rng, curve[2][0], curve[2][1], ang, length * 0.2, length * 0.1, colors))
+    return "".join(out)
 
 
-def orange(svg, rng, cx, cy, r):
-    grad = svg.radial([(0, ORANGE_LIGHT, 1), (0.55, ORANGE, 1), (1, ORANGE_DARK, 1)], cx=0.42, cy=0.38, r=0.62, fx=0.35, fy=0.3)
-    body = d(blob(rng, cx, cy, r, r * 0.96, 0.05))
-    out = wash(svg, rng, body, grad, blooms=[(cx + r * 0.4, cy + r * 0.4, r * 0.5, r * 0.4, ORANGE_DARK, 0.25)], edge=ORANGE_DARK, edge_w=1.1, edge_op=0.6)
-    calyx = [(cx + math.cos(a) * r * 0.16, cy - r * 0.82 + math.sin(a) * r * 0.1) for a in [i * math.tau / 5 for i in range(5)]]
-    out += f'<path d="{d(calyx)}" fill="{LEAF_DARK}" opacity="0.85"/>'
-    return out
+def garden_rose(svg, rng, cx, cy, size, palette="burgundy", rot=0.0):
+    """Multi-tiered painterly English garden rose / peony in burgundy, blush, ivory, or tonal olive."""
+    palettes = {
+        # (core_deep, mid_dark, mid, outer_light, rim, edge_stroke)
+        "burgundy": ("#2b0310", "#4b0a20", "#6f1736", "#9a3556", "#c6738e", "#3a0617"),
+        "wine": ("#3a0516", "#5c112b", "#832445", "#b25171", "#da98ae", "#4a0a20"),
+        "blush": ("#9b4f67", "#c47c93", "#dfb0bf", "#efd4dc", "#fbf2f5", "#a45c73"),
+        "ivory": ("#b89b72", "#d7c3a1", "#ece0ca", "#f7f1e5", "#fffdf8", "#b49f7e"),
+        "olive_tonal": ("#4d572c", "#5d6838", "#6d7846", "#838e5b", "#9ca674", "#444e26"),
+        "rose_tonal": ("#3a0417", "#4f0921", "#661230", "#7e1d3f", "#9c3457", "#350415"),
+    }
+    c_deep, c_dark, c_mid, c_light, c_rim, c_edge = palettes[palette]
+    out = []
+
+    def cupped_petal(angle, rad, p_w, p_h, g_fill, rim_op=0.45):
+        # Soft heart/scallop cupped rose petal
+        pts = [
+            (0, 0),
+            (-p_w * 0.72, -p_h * 0.28),
+            (-p_w * 0.96, -p_h * 0.74),
+            (-p_w * 0.42, -p_h * 1.03),
+            (0, -p_h * 0.95),
+            (p_w * 0.44, -p_h * 1.02),
+            (p_w * 0.95, -p_h * 0.72),
+            (p_w * 0.70, -p_h * 0.26),
+        ]
+        pts = [(px, py - rad) for px, py in wobble(rng, pts, p_h * 0.035, step=max(3, p_h / 6))]
+        rpts = rotate(pts, angle, cx, cy)
+        pd = d(rpts)
+        res = f'<path d="{pd}" fill="{g_fill}" stroke="{c_edge}" stroke-width="{f(max(0.6, size * 0.014))}" stroke-opacity="0.38"/>'
+        # Luminous ruffled highlight along outer petal lip
+        lip = rotate(pts[2:7], angle, cx, cy)
+        res += f'<path d="{d(lip, False)}" fill="none" stroke="{c_rim}" stroke-width="{f(max(0.8, size * 0.02))}" stroke-opacity="{rim_op}" stroke-linecap="round"/>'
+        return res
+
+    # Tier 1: Outer lush ruffled guard petals (6-7 petals)
+    g1 = svg.radial([(0, c_dark, 1), (0.55, c_mid, 1), (0.88, c_light, 1), (1, c_rim, 1)], cx=0.5, cy=0.72, r=0.72)
+    n1 = 7
+    for k in range(n1):
+        a = rot + k * math.tau / n1 + rng.uniform(-0.14, 0.14)
+        out.append(cupped_petal(a, size * 0.12, size * 0.48 * rng.uniform(0.92, 1.08), size * 0.88 * rng.uniform(0.92, 1.06), g1, 0.5))
+
+    # Tier 2: Mid overlapping petals (6 petals, rotated)
+    g2 = svg.radial([(0, c_deep, 1), (0.48, c_dark, 1), (0.85, c_mid, 1), (1, c_light, 1)], cx=0.5, cy=0.72, r=0.7)
+    n2 = 6
+    for k in range(n2):
+        a = rot + 0.48 + k * math.tau / n2 + rng.uniform(-0.15, 0.15)
+        out.append(cupped_petal(a, size * 0.08, size * 0.40 * rng.uniform(0.9, 1.08), size * 0.66 * rng.uniform(0.92, 1.06), g2, 0.42))
+
+    # Tier 3: Inner cupped petals (5 petals)
+    g3 = svg.radial([(0, c_deep, 1), (0.55, c_dark, 1), (1, c_mid, 1)], cx=0.5, cy=0.7, r=0.68)
+    n3 = 5
+    for k in range(n3):
+        a = rot + 0.95 + k * math.tau / n3 + rng.uniform(-0.16, 0.16)
+        out.append(cupped_petal(a, size * 0.04, size * 0.29, size * 0.45, g3, 0.38))
+
+    # Tight velvet rosette heart built from tiny overlapping cupped petals (no wire lines)
+    g4 = svg.radial([(0, c_deep, 1), (0.62, c_dark, 1), (1, c_light, 1)], cx=0.5, cy=0.72, r=0.68)
+    for k in range(4):
+        a = rot + 1.4 + k * math.tau / 4 + rng.uniform(-0.14, 0.14)
+        out.append(cupped_petal(a, size * 0.02, size * 0.18, size * 0.28, g4, 0.45))
+    out.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(size * 0.09)}" fill="{c_deep}" opacity="0.9"/>')
+    out.append(f'<circle cx="{f(cx - size * 0.02)}" cy="{f(cy - size * 0.02)}" r="{f(size * 0.045)}" fill="{c_mid}" opacity="0.65"/>')
+    return "".join(out)
 
 
-def flower_cluster(svg, rng, mirror):
-    """Top-corner cluster plus the orange sprig on one side of the frame."""
+def rosebud(svg, rng, x, y, ang, size, palette="burgundy"):
+    """Closed garden rosebud with sepals."""
+    colors = {
+        "burgundy": ("#4a091f", "#7d1e3f", "#b65a78"),
+        "blush": ("#b4657d", "#e3b3c2", "#f6e5ea"),
+        "ivory": ("#c9b38f", "#eee3cf", "#fdfaf3"),
+    }[palette]
+    grad = svg.linear([(0, colors[2], 1), (0.55, colors[1], 1), (1, colors[0], 1)], 0, 0, 0, 1)
+    bud = rotate([(0, 0), (-size * 0.45, -size * 0.45), (-size * 0.34, -size * 1.15), (0, -size * 1.45), (size * 0.34, -size * 1.15), (size * 0.45, -size * 0.45)], ang, x, y)
+    out = [f'<path d="{d(bud)}" fill="{grad}" stroke="{colors[0]}" stroke-width="0.9" stroke-opacity="0.5"/>']
+    for side in (-1, 1):
+        sep = rotate([(0, 4), (side * size * 0.36, -size * 0.25), (side * size * 0.52, -size * 0.85), (side * size * 0.16, -size * 0.35)], ang, x, y)
+        out.append(f'<path d="{d(sep)}" fill="{LEAF_DARK}" opacity="0.9"/>')
+    return "".join(out)
+
+
+def berry_sprig(svg, rng, x, y, ang, length):
+    """Delicate dark-plum hypericum / scabiosa buds for garden bouquet texture."""
+    tip = rotate([(0, 0), (length * 0.1, -length * 0.5), (0, -length)], ang, x, y)
+    out = [ink(tip, LEAF_DARK, 1.3, 0.75)]
+    for bx, by, r in [(0, -length, 5.2), (-10, -length * 0.78, 4.4), (11, -length * 0.68, 4.6), (-8, -length * 0.48, 3.8)]:
+        px, py = rotate([(bx, by)], ang, x, y)[0]
+        out.append(ink([tip[1], (px, py)], LEAF_DARK, 1.0, 0.65))
+        out.append(f'<circle cx="{f(px)}" cy="{f(py)}" r="{f(r)}" fill="{ROSE_DEEP}"/>')
+        out.append(f'<circle cx="{f(px - r * 0.28)}" cy="{f(py - r * 0.28)}" r="{f(r * 0.35)}" fill="{ROSE_BLUSH}" opacity="0.55"/>')
+    return "".join(out)
+
+
+def arch_rose_cluster(svg, rng, mirror):
+    """Lush romantic garden-rose corner cascading over the upper arch of the lace doors."""
     W = svg.w
     mx = (lambda x: W - x) if mirror else (lambda x: x)
     ma = (lambda a: -a) if mirror else (lambda a: a)
     out = []
-    for x, y, a, L in [(118, 120, -2.4, 62), (120, 118, -1.6, 58), (124, 112, -0.9, 60), (110, 126, 2.5, 54), (130, 122, 1.2, 50), (96, 140, -2.0, 52), (150, 100, 0.4, 48), (70, 160, 3.0, 44)]:
-        out.append(leaf(svg, rng, mx(x), y, ma(a + rng.uniform(-0.15, 0.15)), L, 9))
-    for x, y, s, rot in [(84, 118, 27, 0.2), (150, 104, 30, -0.3), (114, 162, 22, 0.6)]:
-        out.append(flower(svg, rng, mx(x), y, s, ma(rot)))
-    for x, y, a, L in [(56, 232, -1.0, 34), (56, 232, 1.9, 30)]:
-        out.append(leaf(svg, rng, mx(x), y, ma(a), L, 7))
-    out.append(flower(svg, rng, mx(56), 232, 19, ma(0.9)))
-    for x, y, a, L in [(62, 352, -0.7, 50), (58, 356, 0.9, 46), (66, 350, -2.2, 44), (60, 360, 2.4, 48), (70, 352, 0.1, 40), (40, 340, -1.5, 42)]:
-        out.append(leaf(svg, rng, mx(x), y, ma(a), L, 8))
-    for x, y, r in [(26, 352, 21), (64, 330, 18), (52, 398, 23)]:
-        out.append(orange(svg, rng, mx(x), y, r))
-    out.append(flower(svg, rng, mx(96), 372, 17, ma(-0.4)))
+    # Olive & sage foliage bed
+    for x, y, a, L in [
+        (110, 118, -2.2, 110), (132, 108, -1.1, 105), (96, 134, -2.7, 98),
+        (158, 96, 0.5, 92), (76, 174, 2.7, 96), (62, 240, 2.9, 86),
+    ]:
+        out.append(eucalyptus_branch(svg, rng, mx(x), y, ma(a), L, pairs=4))
+    for x, y, a, L, w in [
+        (112, 126, -1.7, 68, 17), (144, 102, -0.4, 62, 15), (92, 156, -2.5, 64, 16),
+        (78, 212, 2.6, 58, 14), (174, 92, 1.2, 54, 13), (62, 290, 2.9, 52, 13),
+    ]:
+        out.append(leaf(svg, rng, mx(x), y, ma(a), L, w))
+    out.append(berry_sprig(svg, rng, mx(152), 96, ma(0.85), 54))
+    out.append(berry_sprig(svg, rng, mx(64), 258, ma(2.6), 56))
+    # Rosebuds peeking out
+    out.append(rosebud(svg, rng, mx(196), 88, ma(1.15), 22, "burgundy"))
+    out.append(rosebud(svg, rng, mx(48), 312, ma(2.85), 21, "blush"))
+    # Layered roses: blush + ivory behind, hero deep burgundy roses in front
+    out.append(garden_rose(svg, rng, mx(162), 94, 42, "ivory", ma(0.3)))
+    out.append(garden_rose(svg, rng, mx(68), 216, 36, "blush", ma(-0.4)))
+    out.append(garden_rose(svg, rng, mx(112), 160, 44, "blush", ma(0.7)))
+    out.append(garden_rose(svg, rng, mx(88), 112, 52, "burgundy", ma(-0.2)))
+    out.append(garden_rose(svg, rng, mx(134), 124, 34, "wine", ma(1.1)))
+    out.append(garden_rose(svg, rng, mx(56), 270, 28, "wine", ma(0.5)))
     return "".join(out)
 
 
 def sprig(svg, rng, x, y, length, horizontal):
-    """Garland sprig of paired leaves along a straight stem (the frame border motif)."""
     out = []
-    n = int(length / 15)
+    n = int(length / 16)
     for i in range(n):
-        t = i * 15 + 6
+        t = i * 16 + 6
         side = 1 if i % 2 else -1
-        if horizontal:
-            bx, by, a = x + t, y, (math.pi / 2 - 0.9 * side)
-        else:
-            bx, by, a = x, y + t, (math.pi - 0.9 * side)
-        out.append(leaf(svg, rng, bx, by, a + rng.uniform(-0.12, 0.12), rng.uniform(19, 22), 7.6, (SPRIG, "#b9bd8c", "#6c7040")))
+        bx, by, a = (x + t, y, math.pi / 2 - 0.88 * side) if horizontal else (x, y + t, math.pi - 0.88 * side)
+        out.append(leaf(svg, rng, bx, by, a + rng.uniform(-0.1, 0.1), rng.uniform(18, 21), 7.2, (SPRIG, "#a8b080", OLIVE_DARK)))
     stem = [(x, y), (x + length, y)] if horizontal else [(x, y), (x, y + length)]
-    out.append(ink(wobble(rng, stem, 0.8, 6, False), "#6c7040", 1.4, 0.7))
+    out.append(ink(wobble(rng, stem, 0.7, 8, False), OLIVE_DARK, 1.3, 0.6))
     return "".join(out)
 
 
-# ---------------------------------------------------------------- door + frame
+# ---------------------------------------------------------------- laser-cut olive lace doors + blush silk bow
 
-# Shared geometry (frame units). The doorway is the transparent hole in the
-# frame; the CSS positions the door leaves over it using these numbers.
 FW, FH = 720, 1040
-DX, DY, DW, DH = 54, 134, 612, 906  # doorway box
-ARCH = 190  # arch rise
-LEAF_W = DW / 2
+DX, DY, DW, DH = 54, 134, 612, 906
+ARCH = 190
+LEAF_W = DW / 2  # 306
 
 
-def leaf_outline(w, h, arch, mirror):
-    pts = [(0, h), (0, arch)]
-    pts += [(w + w * math.cos(t), arch + arch * math.sin(t)) for t in [math.pi + (math.pi / 2) * i / 24 for i in range(1, 25)]]
-    pts += [(w, h)]
+def leaf_outline_pts(w, h, arch, mirror, inset=0.0):
+    """Outer or inset arched door-leaf boundary."""
+    pts = [(inset, h - inset), (inset, arch)]
+    rx = w - inset
+    ry = arch - inset
+    pts += [(w + rx * math.cos(t), arch + ry * math.sin(t)) for t in [math.pi + (math.pi / 2) * i / 28 for i in range(1, 29)]]
+    pts += [(w - inset * 0.5, h - inset)]
     return [((w - x) if mirror else x, y) for x, y in pts]
 
 
+def filigree_cutout_paths(w, h, arch, mirror):
+    """Build intricate symmetrical laser-cut baroque lace openwork cutouts (evenodd holes).
+
+    Laser-cut olive gatefold filigree pattern:
+    architectural stepped top-arch frame, scrolled S-volutes, quatrefoil/damask
+    medallions, and delicate scalloped eyelets cut clean through the olive cardstock.
+    """
+    mx = (lambda x: w - x) if mirror else (lambda x: x)
+
+    def pt(x, y):
+        return f"{f(mx(x))},{f(y)}"
+
+    def rrect(x0, y0, x1, y1, r=10):
+        # Rounded rectangle path (handles mirroring cleanly)
+        a, b = sorted((mx(x0), mx(x1)))
+        r = min(r, (b - a) / 2, (y1 - y0) / 2)
+        return (
+            f"M{f(a + r)},{f(y0)}H{f(b - r)}Q{f(b)},{f(y0)} {f(b)},{f(y0 + r)}"
+            f"V{f(y1 - r)}Q{f(b)},{f(y1)} {f(b - r)},{f(y1)}"
+            f"H{f(a + r)}Q{f(a)},{f(y1)} {f(a)},{f(y1 - r)}"
+            f"V{f(y0 + r)}Q{f(a)},{f(y0)} {f(a + r)},{f(y0)}Z"
+        )
+
+    def circle_hole(cx, cy, r):
+        x = mx(cx)
+        return f"M{f(x - r)},{f(cy)}a{f(r)},{f(r)} 0 1,0 {f(2 * r)},0a{f(r)},{f(r)} 0 1,0 {f(-2 * r)},0Z"
+
+    def oval_hole(cx, cy, rx, ry, rot_deg=0):
+        pts = ellipse_pts(0, 0, rx, ry, 20)
+        ang = math.radians(-rot_deg if mirror else rot_deg)
+        rpts = rotate(pts, ang, mx(cx), cy)
+        return d(rpts, True)
+
+    def teardrop(cx, cy, rx, ry, rot_deg=0):
+        raw = [(0, -ry), (rx * 0.85, -ry * 0.15), (rx * 0.65, ry * 0.68), (0, ry), (-rx * 0.65, ry * 0.68), (-rx * 0.85, -ry * 0.15)]
+        ang = math.radians(-rot_deg if mirror else rot_deg)
+        return d(rotate(raw, ang, mx(cx), cy), True)
+
+    def diamond_scallop(cx, cy, rx, ry):
+        # Baroque pointed quatrefoil cutout
+        pts = [
+            (0, -ry),
+            (rx * 0.38, -ry * 0.42),
+            (rx, 0),
+            (rx * 0.38, ry * 0.42),
+            (0, ry),
+            (-rx * 0.38, ry * 0.42),
+            (-rx, 0),
+            (-rx * 0.38, -ry * 0.42),
+        ]
+        return d([(mx(cx + x), cy + y) for x, y in pts], True)
+
+    holes = []
+
+    # 1. Arch crown geometric fretwork windows
+    # Curved fan cutouts following the arch curve from theta=pi to 1.5*pi
+    for k in range(5):
+        t0 = math.pi + 0.08 + k * 0.285
+        t1 = t0 + 0.215
+        r_in, r_out = 0.56, 0.82
+        arc_pts = []
+        for i in range(7):
+            t = t0 + (t1 - t0) * i / 6
+            arc_pts.append((w + (w - 16) * r_out * math.cos(t), arch + (arch - 14) * r_out * math.sin(t)))
+        for i in range(6, -1, -1):
+            t = t0 + (t1 - t0) * i / 6
+            arc_pts.append((w + (w - 16) * r_in * math.cos(t), arch + (arch - 14) * r_in * math.sin(t)))
+        holes.append(d([(mx(x), y) for x, y in arc_pts], True))
+
+    # Inner arch rose-window petal cutouts beneath the geometric fan
+    for k in range(4):
+        t = math.pi + 0.20 + k * 0.36
+        cx = w + (w - 28) * 0.35 * math.cos(t)
+        cy = arch + (arch - 22) * 0.35 * math.sin(t)
+        holes.append(teardrop(cx, cy, 18, 30, math.degrees(t) + 90))
+    holes.append(circle_hole(w - 30, arch - 12, 16))
+
+    # 2. Vertical side-border lace eyelets along hinge and meeting-seam rails
+    for y in range(215, 865, 42):
+        holes.append(oval_hole(28, y, 7, 13))
+        holes.append(circle_hole(28, y + 21, 4.2))
+        holes.append(oval_hole(w - 22, y, 6.5, 12))
+        holes.append(circle_hole(w - 22, y + 21, 4.0))
+
+    # 3. Five delicate stacked baroque lace scroll medallions down the leaf body
+    # Fine filigree scrollwork and curved lace cartouches.
+    mid_x = (46 + (w - 36)) / 2
+    for row, cy in enumerate([256, 386, 516, 646, 776]):
+        # Central oval lace cartouche surrounded by fine filigree scroll cutouts
+        holes.append(oval_hole(mid_x, cy, 24, 30, 0))
+        for sx in (-1, 1):
+            # Side crescent-scroll openings embracing the central oval
+            holes.append(teardrop(mid_x + sx * 48, cy, 18, 28, sx * 90))
+            holes.append(oval_hole(mid_x + sx * 80, cy, 11, 20, 0))
+            for sy in (-1, 1):
+                holes.append(teardrop(mid_x + sx * 36, cy + sy * 38, 12, 22, sx * sy * 48 + (180 if sy > 0 else 0)))
+                holes.append(teardrop(mid_x + sx * 72, cy + sy * 36, 11, 19, sx * sy * -35 + (180 if sy > 0 else 0)))
+                holes.append(circle_hole(mid_x + sx * 94, cy + sy * 44, 6.5))
+        # Vertical fleur-de-lis crown eyelets top & bottom of each cartouche
+        holes.append(teardrop(mid_x, cy - 48, 10, 14, 0))
+        holes.append(teardrop(mid_x, cy + 48, 10, 14, 180))
+        if row < 4:
+            by = cy + 65
+            holes.append(diamond_scallop(mid_x, by, 18, 11))
+            holes.append(oval_hole(mid_x - 42, by, 14, 7, 0))
+            holes.append(oval_hole(mid_x + 42, by, 14, 7, 0))
+            holes.append(circle_hole(mid_x - 74, by, 6))
+            holes.append(circle_hole(mid_x + 74, by, 6))
+
+    # 4. Bottom horizontal lace hem cutouts
+    for x in range(62, int(w - 46), 34):
+        holes.append(teardrop(x, h - 42, 9, 16, 180))
+    return " ".join(holes)
+
+
 def door_leaf(mirror, seed):
+    """Olive-green laser-cut baroque filigree lace arched door leaf (transparent openwork)."""
     rng = random.Random(seed)
     w, h = LEAF_W, DH
     svg = Svg(round(w), h)
-    outline = resample(leaf_outline(w, h, ARCH, mirror), 10, True)
-    base = svg.linear([(0, DOOR_LIGHT, 1), (0.35, DOOR, 1), (1, DOOR_DARK, 1)])
-    blooms = [(rng.uniform(40, w - 40), rng.uniform(150, h - 120), rng.uniform(50, 120), rng.uniform(70, 160), rng.choice([DOOR_LIGHT, DOOR_DARK, "#a9a96a"]), rng.uniform(0.07, 0.17)) for _ in range(9)]
-    ex = (w - 40) if not mirror else 40
-    blooms += [(w / 2, 520, 70, 170, "#8f9258", 0.14), (ex, h / 2, 30, h / 2, DOOR_DARK, 0.14)]
-    svg.add(wash(svg, rng, d(outline), base, blooms))
-    svg.add(ink(wobble(rng, outline, 0.7, 10, True), INK, 2.2, 0.8, True))
-    seam = w - 3 if not mirror else 3
-    svg.add(ink([(seam, 2), (seam, h - 2)], INK, 1.2, 0.45))
-    # recessed lower panel
-    px0, px1, py0, py1 = (46, w - 44, 704, 826) if not mirror else (44, w - 46, 704, 826)
-    panel = svg.linear([(0, "#787b45", 1), (1, "#959860", 1)], 0, 0, 1, 1)
-    rect = [(px0 + 7, py0 + 7), (px1 - 7, py0 + 7), (px1 - 7, py1 - 7), (px0 + 7, py1 - 7)]
-    svg.add(wash(svg, rng, d(wobble(rng, rect, 0.5, 6)), panel, [(px0 + 60, py0 + 40, 80, 40, "#6f723f", 0.25)]))
-    svg.add(ink(wobble(rng, [(px0, py0), (px1, py0), (px1, py1), (px0, py1)], 0.6, 6), INK, 1.4, 0.7, True))
-    svg.add(ink(wobble(rng, rect, 0.5, 6), INK, 1.2, 0.65, True))
-    svg.add(f'<path d="{poly([(px0 + 7, py1 - 7), (px1 - 7, py1 - 7), (px1 - 7, py0 + 7)], False)}" fill="none" stroke="#d9dab0" stroke-width="1.4" stroke-opacity="0.7"/>')
-    # knob and hanging ring knocker
-    kx, ky = (w - 50, 452) if not mirror else (50, 452)
-    svg.add(f'<circle cx="{f(kx)}" cy="{ky + 24}" r="13" fill="none" stroke="#9a7420" stroke-width="3" stroke-opacity="0.95"/>')
-    knob = svg.radial([(0, "#f0d27a", 1), (0.6, "#b8892a", 1), (1, "#7d5a14", 1)], cx=0.4, cy=0.35, fx=0.35, fy=0.3)
-    svg.add(wash(svg, rng, d(blob(rng, kx, ky, 15, 15, 0.03)), knob, edge="#6b4c10", edge_w=1.6, edge_op=0.9))
-    svg.grain(560, d(outline), fmt="png")
-    svg.raster(f"door-{'right' if mirror else 'left'}.webp", 1.6)
+
+    outer_pts = leaf_outline_pts(w, h, ARCH, mirror, 0)
+    outer_d = d(outer_pts, True)
+    holes_d = filigree_cutout_paths(w, h, ARCH, mirror)
+    lace_d = f"{outer_d} {holes_d}"
+
+    # 1. Cut-paper thickness shadow (slight downward/inward dark-olive bevel visible inside cutouts)
+    dx_sh = 2.2 if not mirror else -2.2
+    svg.add(f'<g transform="translate({f(dx_sh)} 2.8)"><path d="{lace_d}" fill="{OLIVE_DEEP}" fill-rule="evenodd" opacity="0.65"/></g>')
+
+    # 2. Main olive-moss cardstock body with rich directional lighting & mottled paper washes
+    base_grad = svg.linear([(0, OLIVE_LIGHT, 1), (0.35, OLIVE_MID, 1), (0.82, OLIVE, 1), (1, OLIVE_DARK, 1)], 0 if not mirror else 1, 0, 1 if not mirror else 0, 1)
+    cid = svg.clip(lace_d, evenodd=True)
+    svg.add(f'<path d="{lace_d}" fill="{base_grad}" fill-rule="evenodd"/>')
+    svg.add(f'<g clip-path="{cid}">')
+    for _ in range(10):
+        cx, cy = rng.uniform(20, w - 20), rng.uniform(80, h - 60)
+        svg.add(f'<path d="{d(blob(rng, cx, cy, rng.uniform(55, 130), rng.uniform(70, 160), 0.25))}" fill="{rng.choice([OLIVE_LIGHT, OLIVE_DARK, "#76824e"])}" opacity="{rng.uniform(0.08, 0.16):.2f}"/>')
+    # Subtle warm gold-embossed vertical framing rail & decorative damask stroke highlights on the solid ribs
+    seam_x = w - 6 if not mirror else 6
+    hinge_x = 12 if not mirror else w - 12
+    svg.add(f'<line x1="{f(seam_x)}" y1="6" x2="{f(seam_x)}" y2="{h - 6}" stroke="{GOLD_LIGHT}" stroke-width="1.4" stroke-opacity="0.35"/>')
+    svg.add(f'<line x1="{f(hinge_x)}" y1="{ARCH}" x2="{f(hinge_x)}" y2="{h - 6}" stroke="{OLIVE_DEEP}" stroke-width="1.5" stroke-opacity="0.45"/>')
+    svg.add("</g>")
+
+    # 3. Delicate paper-cut edge stroke around every cutout so lace reads crisply against the glowing scene
+    svg.add(f'<path d="{lace_d}" fill="none" stroke="{OLIVE_DEEP}" stroke-width="1.4" stroke-opacity="0.58" fill-rule="evenodd"/>')
+    svg.add(f'<path d="{outer_d}" fill="none" stroke="{GOLD_LIGHT}" stroke-width="1.1" stroke-opacity="0.38"/>')
+
+    svg.grain(520, lace_d, opacity=0.72, fmt="png", evenodd=True)
+    svg.raster(f"door-{'right' if mirror else 'left'}.webp", 1.75, quality=86)
+
+
+def silk_bow_half(mirror):
+    """Half of a soft, matte-satin dusty blush silk bow tied across the lace doors."""
+    W, H = 320, 320
+    svg = Svg(W, H)
+    mx = (lambda x: W - x) if mirror else (lambda x: x)
+
+    def mpts(pts):
+        return [(mx(x), y) for x, y in pts]
+
+    # Delicate horizontal satin ribbon band across the olive lace gate
+    band_pts = [(0, 122), (314, 122), (314, 144), (0, 144)]
+    band_grad = svg.linear([(0, "#b96f85", 1), (0.35, "#e2b1bf", 1), (0.65, "#f0d0d9", 1), (1, "#c37a90", 1)], 0, 0, 0, 1)
+    svg.add(f'<path d="{poly(mpts([(0, 125), (314, 125), (314, 149), (0, 149)]))}" fill="#231217" opacity="0.22"/>')
+    svg.add(f'<path d="{poly(mpts(band_pts))}" fill="{band_grad}" stroke="#9a5268" stroke-width="0.7" stroke-opacity="0.4"/>')
+
+    # Graceful angled silk tail with crisp diagonal cut end
+    tail_pts = [(302, 138), (242, 186), (176, 244), (154, 272), (186, 268), (246, 210), (308, 150)]
+    tail_grad = svg.linear([(0, "#bd7288", 1), (0.45, "#e7bcc8", 1), (0.78, "#f3d8e0", 1), (1, "#d08ba0", 1)], 0, 0, 1, 1)
+    svg.add(f'<path d="{d(mpts([(x, y + 5) for x, y in tail_pts]))}" fill="#231217" opacity="0.18"/>')
+    svg.add(f'<path d="{d(mpts(tail_pts))}" fill="{tail_grad}" stroke="#9a5268" stroke-width="0.8" stroke-opacity="0.35"/>')
+
+    # Back loop depth layer (gives genuine folded silk volume)
+    back_loop = [(308, 128), (234, 88), (156, 78), (124, 108), (144, 142), (222, 144), (304, 138)]
+    back_grad = svg.linear([(0, "#9e5369", 1), (0.55, "#c57c92", 1), (1, "#974b61", 1)], 0, 0, 1, 1)
+    svg.add(f'<path d="{d(mpts([(x, y + 6) for x, y in back_loop]))}" fill="#231217" opacity="0.2"/>')
+    svg.add(f'<path d="{d(mpts(back_loop))}" fill="{back_grad}" stroke="#894257" stroke-width="0.8" stroke-opacity="0.4"/>')
+
+    # Front sculpted pleated satin bow loop (soft asymmetric silk drape, no plastic stroke)
+    front_loop = [(308, 130), (254, 96), (178, 86), (138, 108), (134, 138), (168, 162), (244, 154), (306, 142)]
+    front_grad = svg.linear([(0, "#d793a7", 1), (0.32, "#f3d7df", 1), (0.62, "#e5b5c3", 1), (1, "#b86b81", 1)], 0, 0, 0.25, 1)
+    svg.add(f'<path d="{d(mpts(front_loop))}" fill="{front_grad}" stroke="#9a5268" stroke-width="0.9" stroke-opacity="0.38"/>')
+    # Soft pinched silk pleats radiating from the knot
+    svg.add(ink(mpts([(296, 132), (242, 118), (176, 114)]), "#9f556b", 1.3, 0.32))
+    svg.add(ink(mpts([(296, 137), (236, 138), (168, 140)]), "#9f556b", 1.1, 0.26))
+    svg.add(ink(mpts([(290, 126), (234, 102), (172, 98)]), "#fbf1f4", 1.8, 0.42))
+
+    # Central silk knot (slim, softly pleated)
+    knot_pts = [(294, 116), (319, 115), (319, 151), (294, 150), (288, 133)]
+    knot_grad = svg.linear([(0, "#b86d83", 1), (0.38, "#f0cfd8", 1), (0.72, "#de9fb1", 1), (1, "#a75c72", 1)], 0, 0, 0, 1)
+    svg.add(f'<path d="{d(mpts(knot_pts))}" fill="{knot_grad}" stroke="#8d465b" stroke-width="0.85" stroke-opacity="0.45"/>')
+
+    svg.raster(f"bow-{'right' if mirror else 'left'}.webp", 1.5, quality=88)
 
 
 def frame():
+    """Ivory architectural frame with subtle trellis spandrels and burgundy/blush garden rose corners."""
     rng = random.Random(11)
     svg = Svg(FW, FH)
-    inset = 6  # hole is smaller than the leaves so wobble never shows a gap
+    inset = 5
     hole = [(DX + inset, FH), (DX + inset, DY + ARCH)]
     cx, rx, ry = DX + DW / 2, DW / 2 - inset, ARCH - inset
     hole += [(cx + rx * math.cos(t), DY + ARCH + ry * math.sin(t)) for t in [math.pi + math.pi * i / 48 for i in range(1, 48)]]
     hole += [(DX + DW - inset, DY + ARCH), (DX + DW - inset, FH)]
     outer = f"M0,0H{FW}V{FH}H0Z"
-    svg.add(f'<path d="{outer} M{f(hole[0][0])},{f(hole[0][1])}' + "".join(f"L{f(x)},{f(y)}" for x, y in hole[1:]) + f'Z" fill="#fbfaf5" fill-rule="evenodd"/>')
-    # sky glow behind the lattice, then the lattice itself
-    inner = (50, 66, FW - 50, FH)
     hole_path = f"M{f(hole[0][0])},{f(hole[0][1])}" + "".join(f"L{f(x)},{f(y)}" for x, y in hole[1:]) + "Z"
-    # Even-odd clip = rect XOR hole, so the rect must fully contain the hole to subtract it.
+    svg.add(f'<path d="{outer} {hole_path}" fill="#faf6ee" fill-rule="evenodd"/>')
+
+    # Soft blush-warm trellis spandrels above the arch
+    inner = (50, 66, FW - 50, FH)
     lat_clip = svg.clip(f"M{inner[0]},{inner[1]}H{inner[2]}V{FH}H{inner[0]}Z {hole_path}", evenodd=True)
     svg.add(f'<g clip-path="{lat_clip}">')
-    svg.add(f'<path d="{d(blob(rng, FW / 2, DY + 40, 300, 150, 0.12))}" fill="#f4dcdc" opacity="0.75"/>')
+    svg.add(f'<path d="{d(blob(rng, FW / 2, DY + 36, 300, 150, 0.12))}" fill="#f2dde2" opacity="0.8"/>')
     for k in range(-14, 30):
         off = k * 46
         for sign in (1, -1):
             a = (off, 0) if sign == 1 else (FW - off, 0)
             b = (off + 520, 520) if sign == 1 else (FW - off - 520, 520)
             seg = poly([a, b], False)
-            svg.add(f'<path d="{seg}" stroke="{LATTICE}" stroke-width="4.2"/><path d="{seg}" stroke="#f1f0dc" stroke-width="1.1" stroke-opacity="0.8"/>')
+            svg.add(f'<path d="{seg}" stroke="{LATTICE}" stroke-width="3.6" stroke-opacity="0.72"/><path d="{seg}" stroke="#faf6ee" stroke-width="1.0" stroke-opacity="0.85"/>')
     svg.add("</g>")
-    # repaint the doorway hole edge so the lattice doesn't bleed into it
-    svg.add(f'<path d="M{f(hole[0][0])},{f(hole[0][1])}' + "".join(f"L{f(x)},{f(y)}" for x, y in hole[1:]) + 'Z" fill="none" stroke="#fbfaf5" stroke-width="2"/>')
-    arch_line = [(cx + (DW / 2 + 6) * math.cos(t), DY + ARCH + (ARCH + 6) * math.sin(t)) for t in [math.pi + math.pi * i / 48 for i in range(49)]]
-    svg.add(f'<path d="{d(arch_line, False)}" fill="none" stroke="#f1d9d6" stroke-width="10" stroke-opacity="0.8"/>')
-    svg.add(ink(wobble(rng, arch_line, 0.6, 6, False), "#8f988a", 1.3, 0.8))
-    svg.add(ink(wobble(rng, [(inner[0], FH), (inner[0], inner[1]), (inner[2], inner[1]), (inner[2], FH)], 0.6, 8, False), "#8f988a", 1.3, 0.75))
-    svg.add(ink(wobble(rng, [(4, FH), (4, 4), (FW - 4, 4), (FW - 4, FH)], 0.5, 8, False), "#a9ad9d", 1.4, 0.8))
-    for x in range(70, FW - 140, 152):
-        svg.add(sprig(svg, rng, x, 35, 122, True))
-    for y in range(62, FH - 60, 142):
-        svg.add(sprig(svg, rng, 27, y, 118, False))
-        svg.add(sprig(svg, rng, FW - 27, y + 30, 118, False))
-    svg.grain(560, f"{outer} {hole_path}", 0.75, fmt="png", evenodd=True)
-    svg.add(flower_cluster(svg, rng, False))
-    svg.add(flower_cluster(svg, rng, True))
-    svg.raster("frame.webp", 1.6)
+
+    # Champagne-gold double hairline arch molding
+    arch_line = [(cx + (DW / 2 + 5) * math.cos(t), DY + ARCH + (ARCH + 5) * math.sin(t)) for t in [math.pi + math.pi * i / 48 for i in range(49)]]
+    svg.add(f'<path d="{d(arch_line, False)}" fill="none" stroke="#f0d9df" stroke-width="9" stroke-opacity="0.85"/>')
+    svg.add(ink(arch_line, GOLD, 1.8, 0.85))
+    svg.add(ink([(inner[0], FH), (inner[0], inner[1]), (inner[2], inner[1]), (inner[2], FH)], GOLD, 1.3, 0.55))
+    svg.add(ink([(6, FH), (6, 6), (FW - 6, 6), (FW - 6, FH)], "#c7be9e", 1.3, 0.65))
+
+    # Subtle olive leaf border garlands
+    for x in range(74, FW - 140, 154):
+        svg.add(sprig(svg, rng, x, 35, 118, True))
+    for y in range(66, FH - 60, 146):
+        svg.add(sprig(svg, rng, 26, y, 112, False))
+        svg.add(sprig(svg, rng, FW - 26, y + 28, 112, False))
+
+    svg.grain(520, f"{outer} {hole_path}", 0.72, fmt="png", evenodd=True)
+    svg.add(arch_rose_cluster(svg, rng, False))
+    svg.add(arch_rose_cluster(svg, rng, True))
+    svg.raster("frame.webp", 1.65, quality=85)
 
 
-# ---------------------------------------------------------------- Hà Nội scene
+# ---------------------------------------------------------------- Hanoi golden-hour watercolor scene
 
 
 def turtle_tower(svg, rng, cx, base_y, s=1.0):
-    """Tháp Rùa: three stacked tiers with arched openings and a small roof."""
     out = []
     tiers = [(112, 70, 3, 34, 18), (82, 40, 3, 22, 13), (54, 30, 1, 16, 11)]
     y = base_y
@@ -430,7 +695,7 @@ def turtle_tower(svg, rng, cx, base_y, s=1.0):
         w, h, hh, hw = w * s, h * s, hh * s, hw * s
         top = y - h
         body = [(cx - w / 2, y), (cx - w / 2, top), (cx + w / 2, top), (cx + w / 2, y)]
-        moss = [(cx + rng.uniform(-w / 2, w / 2), y - rng.uniform(0, h * 0.4), w * 0.25, h * 0.2, "#8f9a5a", 0.35) for _ in range(3)]
+        moss = [(cx + rng.uniform(-w / 2, w / 2), y - rng.uniform(0, h * 0.4), w * 0.25, h * 0.2, "#879256", 0.35) for _ in range(3)]
         out.append(wash(svg, rng, d(wobble(rng, body, 0.6 * s, 4)), wall, moss, STONE_INK, 1.0, 0.6))
         cornice = [(cx - w / 2 - 5 * s, top + 3 * s), (cx - w / 2 - 5 * s, top - 4 * s), (cx + w / 2 + 5 * s, top - 4 * s), (cx + w / 2 + 5 * s, top + 3 * s)]
         out.append(wash(svg, rng, d(wobble(rng, cornice, 0.4 * s, 4)), STONE_DARK, edge=STONE_INK, edge_w=0.9, edge_op=0.6))
@@ -438,84 +703,82 @@ def turtle_tower(svg, rng, cx, base_y, s=1.0):
             hx = cx + (i - (holes - 1) / 2) * w / holes
             tall = hh * (1.15 if (holes == 3 and i == 1) else 1)
             b = y - 4 * s
-            arch = [(hx - hw / 2, b), (hx - hw / 2, b - tall + hw / 2)]
-            arch += [(hx + hw / 2 * math.cos(t), b - tall + hw / 2 + hw / 2 * math.sin(t)) for t in [math.pi + math.pi * k / 10 for k in range(1, 10)]]
-            arch += [(hx + hw / 2, b - tall + hw / 2), (hx + hw / 2, b)]
-            out.append(f'<path d="{d(arch)}" fill="#6d5c49" opacity="0.85"/>')
+            arch_pts = [(hx - hw / 2, b), (hx - hw / 2, b - tall + hw / 2)]
+            arch_pts += [(hx + hw / 2 * math.cos(t), b - tall + hw / 2 + hw / 2 * math.sin(t)) for t in [math.pi + math.pi * k / 10 for k in range(1, 10)]]
+            arch_pts += [(hx + hw / 2, b - tall + hw / 2), (hx + hw / 2, b)]
+            out.append(f'<path d="{d(arch_pts)}" fill="#685745" opacity="0.85"/>')
         y = top - 4 * s
     roof = [(cx - 40 * s, y + 2 * s), (cx - 30 * s, y - 6 * s), (cx - 12 * s, y - 16 * s), (cx, y - 20 * s), (cx + 12 * s, y - 16 * s), (cx + 30 * s, y - 6 * s), (cx + 40 * s, y + 2 * s), (cx + 26 * s, y - 1 * s), (cx - 26 * s, y - 1 * s)]
-    out.append(wash(svg, rng, d(roof), "#9c8a6e", edge=STONE_INK, edge_w=1.0, edge_op=0.7))
+    out.append(wash(svg, rng, d(roof), "#98866a", edge=STONE_INK, edge_w=1.0, edge_op=0.7))
     out.append(ink([(cx, y - 20 * s), (cx, y - 32 * s)], STONE_INK, 2 * s, 0.8))
     out.append(f'<circle cx="{f(cx)}" cy="{f(y - 33 * s)}" r="{f(3 * s)}" fill="{STONE_INK}" opacity="0.8"/>')
     return "".join(out)
 
 
-def tree(svg, rng, x, y, r, colors=("#587341", "#637c4c", "#47692f", "#78814e")):
-    out = [ink([(x, y), (x + rng.uniform(-3, 3), y - r * 1.1)], "#6b5a43", r * 0.12, 0.9)]
+def tree(svg, rng, x, y, r, colors=(LEAF, "#687846", OLIVE_DARK, "#7e8a52")):
+    out = [ink([(x, y), (x + rng.uniform(-3, 3), y - r * 1.1)], "#65553f", r * 0.12, 0.9)]
     for _ in range(7):
         out.append(f'<path d="{d(blob(rng, x + rng.uniform(-r * 0.7, r * 0.7), y - r * 1.4 + rng.uniform(-r * 0.6, r * 0.5), r * rng.uniform(0.45, 0.7), r * rng.uniform(0.4, 0.6), 0.2))}" fill="{rng.choice(colors)}" opacity="{rng.uniform(0.55, 0.85):.2f}"/>')
     return "".join(out)
 
 
-def willow(svg, rng, x0, x1, top, mirror, n=28):
+def willow(svg, rng, x0, x1, top, mirror, n=26):
     out = []
-    for _ in range(9):
-        out.append(f'<path d="{d(blob(rng, rng.uniform(x0, x1), top + rng.uniform(0, 50), rng.uniform(40, 80), rng.uniform(22, 40), 0.3))}" fill="{rng.choice(["#78814e", "#8c933f", "#637c4c"])}" opacity="{rng.uniform(0.5, 0.8):.2f}"/>')
+    for _ in range(8):
+        out.append(f'<path d="{d(blob(rng, rng.uniform(x0, x1), top + rng.uniform(0, 50), rng.uniform(40, 80), rng.uniform(22, 40), 0.3))}" fill="{rng.choice(["#737e49", "#869054", "#5c6a3a"])}" opacity="{rng.uniform(0.45, 0.72):.2f}"/>')
     for i in range(n):
         ox = rng.uniform(x0, x1)
         oy = top + rng.uniform(-30, 40)
-        length = rng.uniform(300, 560)
-        drift = rng.uniform(8, 40) * (-1 if mirror else 1)
+        length = rng.uniform(280, 520)
+        drift = rng.uniform(8, 38) * (-1 if mirror else 1)
         pts = [(ox + drift * (t ** 1.6) + 6 * math.sin(t * 5 + i), oy + length * t) for t in [k / 10 for k in range(11)]]
-        color = rng.choice(["#78814e", "#8c933f", "#637c4c", "#a3a86a"])
-        out.append(ink(pts, "#5c6338", 0.9, 0.45))
-        out.append(f'<path d="{d(pts, False)}" fill="none" stroke="{color}" stroke-width="{rng.uniform(3.2, 4.6):.1f}" stroke-linecap="round" stroke-dasharray="{rng.randint(9, 13)} {rng.randint(2, 4)}" stroke-dashoffset="{rng.randint(0, 12)}" opacity="{rng.uniform(0.55, 0.8):.2f}"/>')
+        color = rng.choice(["#747f4b", "#8a9259", "#606e3e", "#9ea770"])
+        out.append(ink(pts, "#576034", 0.9, 0.42))
+        out.append(f'<path d="{d(pts, False)}" fill="none" stroke="{color}" stroke-width="{rng.uniform(3.0, 4.4):.1f}" stroke-linecap="round" stroke-dasharray="{rng.randint(9, 13)} {rng.randint(2, 4)}" stroke-dashoffset="{rng.randint(0, 12)}" opacity="{rng.uniform(0.5, 0.75):.2f}"/>')
     return "".join(out)
 
 
 def lotus_pad(svg, rng, cx, cy, rx, ry):
-    grad = svg.radial([(0, "#a9ad74", 1), (1, "#6b7a44", 1)], fx=0.45, fy=0.4)
+    grad = svg.radial([(0, "#9ea46f", 1), (1, "#62703d", 1)], fx=0.45, fy=0.4)
     notch = rng.uniform(0, math.tau)
     pts = [p for i, p in enumerate(blob(rng, cx, cy, rx, ry, 0.06)) if abs(((i / 36) * math.tau - notch + math.pi) % math.tau - math.pi) > 0.12]
     pts.insert(0, (cx, cy))
-    out = wash(svg, rng, d(pts), grad, [(cx, cy, rx * 0.5, ry * 0.5, "#c9c995", 0.3)], "#4f5a30", 1.0, 0.6)
+    out = wash(svg, rng, d(pts), grad, [(cx, cy, rx * 0.5, ry * 0.5, "#bec28e", 0.28)], "#4b552c", 1.0, 0.55)
     for k in range(9):
         a = k * math.tau / 9
-        out += ink([(cx, cy), (cx + rx * 0.85 * math.cos(a), cy + ry * 0.85 * math.sin(a))], "#5c6338", 0.7, 0.35)
+        out += ink([(cx, cy), (cx + rx * 0.85 * math.cos(a), cy + ry * 0.85 * math.sin(a))], "#556034", 0.7, 0.32)
     return out
 
 
 def lotus_flower(svg, rng, cx, cy, s):
-    grad = svg.linear([(0, "#dc8592", 1), (0.5, "#f6bdc6", 1), (1, "#fbe6ea", 1)])
-    out = [ink([(cx, cy + 6 * s), (cx + 4 * s, cy + 60 * s)], "#587341", 2.4 * s, 0.9)]
+    grad = svg.linear([(0, "#cc7990", 1), (0.5, "#ecc3cf", 1), (1, "#faf0f3", 1)])
+    out = [ink([(cx, cy + 6 * s), (cx + 4 * s, cy + 60 * s)], LEAF, 2.4 * s, 0.9)]
     for ang, sc in [(-1.15, 0.8), (1.15, 0.8), (-0.7, 0.95), (0.7, 0.95), (-0.25, 1.05), (0.25, 1.05), (0, 1.1)]:
         petal = [(0, 0), (-9 * s, -14 * s), (-7 * s, -30 * s), (0, -40 * s), (7 * s, -30 * s), (9 * s, -14 * s)]
         pts = rotate([(x * sc, y * sc) for x, y in wobble(rng, petal, 0.4 * s, 3)], ang, cx, cy + 8 * s)
-        out.append(wash(svg, rng, d(pts), grad, edge="#b85a74", edge_w=0.9, edge_op=0.55))
+        out.append(wash(svg, rng, d(pts), grad, edge="#9f4e67", edge_w=0.9, edge_op=0.5))
     return "".join(out)
 
 
 def bridge(svg, rng):
-    """Thê Húc bridge: red arched deck with rails and posts, spanning the lake."""
     W = svg.w
     def top(x):
         return 905 - 78 * math.sin(math.pi * (x + 30) / (W + 60))
     xs = [x for x in range(-30, W + 31, 12)]
     deck = [(x, top(x)) for x in xs] + [(x, top(x) + 17) for x in reversed(xs)]
     out = []
-    # piles and their reflections first
     for x in range(-10, W + 20, 84):
         y = top(x) + 15
-        out.append(f'<rect x="{x - 4}" y="{f(y)}" width="8" height="58" fill="#6e2a28" opacity="0.85"/>')
-        out.append(f'<rect x="{x - 4}" y="{f(y + 60)}" width="8" height="46" fill="#6e2a28" opacity="0.18"/>')
-    out.append(wash(svg, rng, d(deck), BRIDGE, [(W / 2, top(W / 2) + 10, 260, 12, "#c9545a", 0.35)], BRIDGE_DARK, 1.4, 0.8))
+        out.append(f'<rect x="{x - 4}" y="{f(y)}" width="8" height="58" fill="#5e1b26" opacity="0.85"/>')
+        out.append(f'<rect x="{x - 4}" y="{f(y + 60)}" width="8" height="46" fill="#5e1b26" opacity="0.16"/>')
+    out.append(wash(svg, rng, d(deck), BRIDGE, [(W / 2, top(W / 2) + 10, 260, 12, "#bc4957", 0.35)], BRIDGE_DARK, 1.4, 0.8))
     out.append(ink([(x, top(x) + 16) for x in xs], BRIDGE_DARK, 4, 0.7))
     for x in range(-30, W + 31, 22):
         post = (x + 30) % 132 == 0
         h = 54 if post else 46
         out.append(f'<path d="{poly([(x, top(x) + 1), (x, top(x) - h)], False)}" stroke="{BRIDGE_DARK if post else BRIDGE}" stroke-width="{6 if post else 2.4}" stroke-opacity="0.92"/>')
     out.append(ink([(x, top(x) - 46) for x in xs], BRIDGE, 6, 0.95))
-    out.append(ink([(x, top(x) - 47.5) for x in xs], "#d9767a", 1.5, 0.7))
+    out.append(ink([(x, top(x) - 47.5) for x in xs], "#ce6c79", 1.5, 0.65))
     out.append(ink([(x, top(x) - 24) for x in xs], BRIDGE, 2.2, 0.85))
     return "".join(out)
 
@@ -526,46 +789,47 @@ def hanoi():
     rng = random.Random(23)
     W, H = 720, 1080
     svg = Svg(W, H)
-    horizon = 640
-    sky = svg.linear([(0, "#ecd3d8", 1), (0.45, "#f6e6dd", 1), (1, "#f6efcb", 1)])
+    horizon = 650
+    sky = svg.linear([(0, "#eedce1", 1), (0.48, "#f7ece6", 1), (1, "#f7f1db", 1)])
     svg.add(f'<rect width="{W}" height="{horizon + 20}" fill="{sky}"/>')
-    for cx, cy, rx, ry, col, op in [(70, 80, 260, 170, "#dfc0cf", 0.5), (660, 50, 230, 150, "#dfc0cf", 0.45), (360, 20, 260, 90, "#e7cbd5", 0.35), (380, 330, 220, 60, "#fffaf0", 0.6), (150, 450, 180, 44, "#fffaf0", 0.55), (590, 420, 190, 50, "#fffaf0", 0.55), (330, 540, 260, 40, "#f8edc4", 0.7)]:
+    for cx, cy, rx, ry, col, op in [
+        (70, 80, 260, 170, "#e3cad3", 0.45), (660, 50, 230, 150, "#e3cad3", 0.4),
+        (360, 20, 260, 90, "#ead4dc", 0.32), (380, 330, 240, 70, "#fffbf5", 0.65),
+        (150, 450, 190, 48, "#fffbf5", 0.58), (590, 420, 190, 50, "#fffbf5", 0.58),
+        (330, 550, 280, 45, "#f9f1d5", 0.72),
+    ]:
         svg.add(f'<path d="{d(blob(rng, cx, cy, rx, ry, 0.22))}" fill="{col}" opacity="{op}"/>')
     for bx, by, s in [(520, 250, 1.0), (552, 270, 0.7), (190, 300, 0.8)]:
-        svg.add(ink([(bx - 9 * s, by - 3 * s), (bx - 4 * s, by - 5 * s), (bx, by), (bx + 4 * s, by - 6 * s), (bx + 10 * s, by - 4 * s)], "#6b5a5f", 1.4, 0.7))
-    # distant old-quarter rooftops, then the far tree line
-    for x, w, h, col in [(380, 40, 62, "#ecdcbc"), (424, 34, 48, "#e7d1a8"), (470, 46, 70, "#efe0c4"), (560, 38, 54, "#e8d3ad"), (604, 52, 64, "#ecdcbc"), (90, 44, 52, "#e9d7b4")]:
+        svg.add(ink([(bx - 9 * s, by - 3 * s), (bx - 4 * s, by - 5 * s), (bx, by), (bx + 4 * s, by - 6 * s), (bx + 10 * s, by - 4 * s)], "#786269", 1.4, 0.65))
+    for x, w, h, col in [(380, 40, 62, "#ede0c7"), (424, 34, 48, "#e8d5b3"), (470, 46, 70, "#f0e3cc"), (560, 38, 54, "#e9d8b8"), (604, 52, 64, "#ede0c7"), (90, 44, 52, "#eadbc0")]:
         y = horizon - h
-        svg.add(f'<path d="{d(wobble(rng, [(x, horizon), (x, y), (x + w, y), (x + w, horizon)], 0.6, 5))}" fill="{col}" opacity="0.75"/>')
-        svg.add(f'<path d="M{x - 4},{y + 2} L{x + w / 2},{y - 14} L{x + w + 4},{y + 2}Z" fill="#b7735e" opacity="0.6"/>')
+        svg.add(f'<path d="{d(wobble(rng, [(x, horizon), (x, y), (x + w, y), (x + w, horizon)], 0.6, 5))}" fill="{col}" opacity="0.72"/>')
+        svg.add(f'<path d="M{x - 4},{y + 2} L{x + w / 2},{y - 14} L{x + w + 4},{y + 2}Z" fill="#b06a67" opacity="0.55"/>')
         for wx in range(x + 7, x + w - 6, 12):
-            svg.add(f'<rect x="{wx}" y="{y + 12}" width="5" height="9" fill="#8c933f" opacity="0.5"/>')
+            svg.add(f'<rect x="{wx}" y="{y + 12}" width="5" height="9" fill="#828a52" opacity="0.45"/>')
     line = [(-10, horizon + 10)]
     x = -10
     while x < W + 10:
         x += rng.uniform(16, 34)
-        line.append((x, horizon - rng.uniform(14, 46)))
+        line.append((x, horizon - rng.uniform(14, 44)))
     line += [(W + 10, horizon + 10)]
-    svg.add(wash(svg, rng, d(line), "#a6a77c", [(rng.uniform(0, W), horizon - 20, 80, 20, "#8a8f5e", 0.5) for _ in range(6)], opacity=0.92))
-    # lake
-    water = svg.linear([(0, "#cdd0a6", 1), (0.4, "#a9b083", 1), (1, "#8a9566", 1)])
+    svg.add(wash(svg, rng, d(line), "#a4a77f", [(rng.uniform(0, W), horizon - 20, 80, 20, "#878c5d", 0.45) for _ in range(6)], opacity=0.9))
+    water = svg.linear([(0, "#cfd2ad", 1), (0.4, "#aeb489", 1), (1, "#8d9669", 1)])
     svg.add(f'<rect y="{horizon}" width="{W}" height="{H - horizon}" fill="{water}"/>')
-    for _ in range(46):
+    for _ in range(44):
         y = rng.uniform(horizon + 6, H - 20)
         x = rng.uniform(-40, W)
         L = rng.uniform(40, 220)
-        svg.add(ink(wobble(rng, [(x, y), (x + L, y)], 0.8, 28, False), "#f6f1d8", rng.uniform(1, 2.6), rng.uniform(0.35, 0.65)))
-    # Tháp Rùa on its islet, with a soft reflection
-    tx, ty = 236, 744
+        svg.add(ink(wobble(rng, [(x, y), (x + L, y)], 0.8, 28, False), "#f8f3df", rng.uniform(1, 2.5), rng.uniform(0.32, 0.6)))
+    tx, ty = 236, 750
     refl = svg.clip(f"M0,{ty}H{W}V{H}H0Z")
-    svg.add(f'<g clip-path="{refl}" opacity="0.22" transform="translate(0 {ty * 2 - 10}) scale(1 -1)">{turtle_tower(svg, random.Random(5), tx, ty, 1.0)}</g>')
+    svg.add(f'<g clip-path="{refl}" opacity="0.2" transform="translate(0 {ty * 2 - 10}) scale(1 -1)">{turtle_tower(svg, random.Random(5), tx, ty, 1.0)}</g>')
     islet = [(118, ty + 4), (140, ty - 10), (196, ty - 16), (266, ty - 14), (330, ty - 8), (352, ty + 4), (300, ty + 10), (170, ty + 10)]
-    svg.add(wash(svg, rng, d(wobble(rng, islet, 1.5, 6)), "#8f9a5a", [(240, ty - 6, 90, 10, "#6b7a44", 0.4)], "#55603a", 1.0, 0.6))
+    svg.add(wash(svg, rng, d(wobble(rng, islet, 1.5, 6)), "#89945a", [(240, ty - 6, 90, 10, "#667442", 0.4)], "#4f5a33", 1.0, 0.55))
     svg.add(tree(svg, rng, 156, ty - 8, 22))
     svg.add(turtle_tower(svg, rng, tx, ty - 8, 1.0))
     svg.add(tree(svg, rng, 318, ty - 6, 34))
     svg.add(bridge(svg, rng))
-    # foreground lotus, then willows framing the top corners
     for cx, cy, rx, ry in [(70, 1012, 86, 24), (196, 1054, 74, 20), (24, 1066, 60, 16), (650, 1018, 84, 23), (548, 1060, 70, 19), (712, 1070, 64, 18), (360, 1074, 60, 12)]:
         svg.add(lotus_pad(svg, rng, cx, cy, rx, ry))
     svg.add(lotus_flower(svg, rng, 118, 976, 1.0))
@@ -574,15 +838,14 @@ def hanoi():
     svg.add(willow(svg, rng, -40, 150, -20, False))
     svg.add(willow(svg, rng, 570, 760, -20, True))
     svg.grain(520, fmt="png")
-    svg.raster("hanoi.webp", 2.0, 78)
+    svg.raster("hanoi.webp", 2.0, 80)
     DECIMALS = 1
 
 
-# ---------------------------------------------------------------- stationery
+# ---------------------------------------------------------------- envelope: olive green outside, deep rose-red botanical liner inside
 
 
 def lace_edge(svg, rng, a, b, color, outward, d_sc=22):
-    """Scalloped crochet edge along a->b, scallops bulging toward `outward` side."""
     ax, ay = a
     bx, by = b
     L = math.dist(a, b)
@@ -591,70 +854,178 @@ def lace_edge(svg, rng, a, b, color, outward, d_sc=22):
     n = int(L / d_sc)
     step = L / n
     out = []
-    band = [(ax - nx * 3, ay - ny * 3), (bx - nx * 3, by - ny * 3), (bx + nx * 9, by + ny * 9), (ax + nx * 9, ay + ny * 9)]
+    band = [(ax - nx * 3, ay - ny * 3), (bx - nx * 3, by - ny * 3), (bx + nx * 8, by + ny * 8), (ax + nx * 8, ay + ny * 8)]
     out.append(f'<path d="{poly(band)}" fill="{color}"/>')
     for i in range(n):
-        cx, cy = ax + ux * step * (i + 0.5) + nx * 8, ay + uy * step * (i + 0.5) + ny * 8
+        cx, cy = ax + ux * step * (i + 0.5) + nx * 7, ay + uy * step * (i + 0.5) + ny * 7
         ang = math.atan2(ny, nx)
         arc = [(cx + step / 2 * math.cos(ang - math.pi / 2 + math.pi * k / 12), cy + step / 2 * math.sin(ang - math.pi / 2 + math.pi * k / 12)) for k in range(13)]
-        out.append(f'<path d="{d(wobble(rng, arc, 0.5, 2, False), False)}Z" fill="{color}"/>')
+        out.append(f'<path d="{d(wobble(rng, arc, 0.45, 2, False), False)}Z" fill="{color}"/>')
         hx, hy = cx + nx * step * 0.18, cy + ny * step * 0.18
-        out.append(f'<circle cx="{f(hx)}" cy="{f(hy)}" r="{f(step * 0.14)}" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.6"/>')
-        for k in (-1, 0, 1):
-            px, py = cx + nx * step * 0.38 + ux * k * step * 0.2, cy + ny * step * 0.38 + uy * k * step * 0.2
-            out.append(f'<circle cx="{f(px)}" cy="{f(py)}" r="1.4" fill="#ffffff" opacity="0.3"/>')
-        out.append(f'<circle cx="{f(ax + ux * step * i)}" cy="{f(ay + uy * step * i)}" r="1.6" fill="#ffffff" opacity="0.28"/>')
+        out.append(f'<circle cx="{f(hx)}" cy="{f(hy)}" r="{f(step * 0.14)}" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.5"/>')
     return "".join(out)
 
 
+def rose_red_botanical_liner(svg, rng, W, H, clip_d):
+    """Deep rose-red painterly peony and rose botanical liner."""
+    bg = svg.linear([(0, "#671230", 1), (0.55, "#510a23", 1), (1, "#3c0618", 1)], 0, 0, 0.4, 1)
+    cid = svg.clip(clip_d)
+    svg.add(f'<g clip-path="{cid}">')
+    svg.add(f'<rect width="{W}" height="{H}" fill="{bg}"/>')
+    # Tonal rose-red foliage & lush garden peonies across the liner
+    for x, y, a, L in [
+        (120, H * 0.85, -0.6, 170), (W - 110, H * 0.82, 0.55, 165),
+        (W * 0.45, H * 0.95, 0.15, 150), (W * 0.72, H * 0.55, -0.9, 130),
+        (W * 0.28, H * 0.48, 0.85, 130),
+    ]:
+        svg.add(eucalyptus_branch(svg, rng, x, y, a, L, pairs=4, colors=("#6a1533", "#8b2749", "#3c0618")))
+    for cx, cy, sz, rot in [
+        (W * 0.50, H * 0.36, 98, 0.2),
+        (W * 0.22, H * 0.68, 86, -0.5),
+        (W * 0.78, H * 0.70, 90, 0.7),
+        (W * 0.34, H * 0.16, 62, 1.1),
+        (W * 0.68, H * 0.18, 66, -0.9),
+        (W * 0.52, H * 0.84, 72, 0.4),
+    ]:
+        svg.add(garden_rose(svg, rng, cx, cy, sz, "rose_tonal", rot))
+    # Soft dark velvet vignette at the bottom crease
+    vig = svg.linear([(0, "#24020d", 0), (0.7, "#24020d", 0.15), (1, "#1e020a", 0.52)], 0, 0, 0, 1)
+    svg.add(f'<rect width="{W}" height="{H}" fill="{vig}"/>')
+    svg.add("</g>")
+
+
 def envelope():
+    """Olive-green textured envelope outside; sumptuous deep rose-red botanical liner inside."""
     rng = random.Random(31)
     W, H, tip = 640, 440, 250
-    body = Svg(W, H)
-    paper = body.linear([(0, "#7b2f53", 1), (1, "#672747", 1)], 0, 0, 0.3, 1)
-    rect = [(0, 0), (W, 0), (W, H), (0, H)]
-    blooms = [(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(60, 160), rng.uniform(40, 110), rng.choice(["#8a3c61", "#5c2140"]), rng.uniform(0.15, 0.3)) for _ in range(8)]
-    body.add(wash(body, rng, poly(rect), paper, blooms))
-    body.add(ink([(0, H), (W / 2 - 30, tip + 4)], "#a5587b", 2.2, 0.55))
-    body.add(ink([(W, H), (W / 2 + 30, tip + 4)], "#a5587b", 2.2, 0.55))
-    body.add(ink([(2, H - 2), (W / 2 - 28, tip + 6)], "#3f1529", 1.2, 0.35))
-    body.add(ink([(W - 2, H - 2), (W / 2 + 28, tip + 6)], "#3f1529", 1.2, 0.35))
-    body.grain(420)
-    body.save("envelope.svg")
 
+    # 1. Outer olive-green envelope pocket
+    body = Svg(W, H)
+    paper = body.linear([(0, "#757d50", 1), (0.5, "#6b7347", 1), (1, "#5d653c", 1)], 0, 0, 0.35, 1)
+    rect = [(0, 0), (W, 0), (W, H), (0, H)]
+    blooms = [(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(60, 170), rng.uniform(45, 120), rng.choice(["#838b5d", "#555d35"]), rng.uniform(0.12, 0.24)) for _ in range(9)]
+    body.add(wash(body, rng, poly(rect), paper, blooms))
+    # Crisp side-flap crease highlights & shadows
+    body.add(ink([(0, H), (W / 2 - 26, tip + 4)], "#9ba275", 2.2, 0.5))
+    body.add(ink([(W, H), (W / 2 + 26, tip + 4)], "#9ba275", 2.2, 0.5))
+    body.add(ink([(2, H - 2), (W / 2 - 24, tip + 7)], "#3f4624", 1.4, 0.42))
+    body.add(ink([(W - 2, H - 2), (W / 2 + 24, tip + 7)], "#3f4624", 1.4, 0.42))
+    body.add(ink([(0, 1), (W / 2, tip), (W, 1)], "#48502b", 1.8, 0.4))
+    body.grain(420, fmt="png")
+    body.raster("envelope-body.webp", 1.5, quality=86)
+
+    # 2. Outer olive-green flap with tonal olive lace trim
     flap = Svg(W, tip + 40)
     tri = [(0, 0), (W, 0), (W / 2, tip)]
-    flap.add(f'<path d="M0,6 L{W / 2},{tip + 22} L{W},6Z" fill="#2a0c1b" opacity="0.25"/>')
-    flap.add(lace_edge(flap, rng, (0, 0), (W / 2, tip), "#55193a", 1))
-    flap.add(lace_edge(flap, rng, (W / 2, tip), (W, 0), "#55193a", 1))
-    grad = flap.linear([(0, "#80345a", 1), (1, "#8d3e64", 1)])
-    flap.add(wash(flap, rng, poly(tri), grad, [(W / 2, 60, 200, 60, "#9a4a70", 0.3), (W / 2, tip - 40, 60, 40, "#6a2747", 0.25)], "#4f1834", 1.2, 0.5))
-    flap.grain(420, poly(tri))
-    flap.save("envelope-flap.svg")
+    flap.add(f'<path d="M0,7 L{W / 2},{tip + 22} L{W},7Z" fill="#232812" opacity="0.26"/>')
+    flap.add(lace_edge(flap, rng, (0, 0), (W / 2, tip), "#555e34", 1))
+    flap.add(lace_edge(flap, rng, (W / 2, tip), (W, 0), "#555e34", 1))
+    grad = flap.linear([(0, "#6f774b", 1), (0.6, "#788053", 1), (1, "#666e43", 1)])
+    flap.add(wash(flap, rng, poly(tri), grad, [(W / 2, 60, 210, 60, "#868e61", 0.25), (W / 2, tip - 40, 70, 42, "#575f37", 0.22)], "#4a522c", 1.2, 0.5))
+    # Subtle blind-debossed inner hairline chevron on olive flap
+    flap.add(ink([(28, 12), (W / 2, tip - 24), (W - 28, 12)], "#98a074", 1.2, 0.45))
+    flap.grain(420, poly(tri), fmt="png")
+    flap.raster("envelope-flap-front.webp", 1.5, quality=86)
+
+    # 3. Inner flap liner: deep rose-red botanical peonies (drawn base-at-bottom so
+    # double rotateX(180deg) places the base flush on the top hinge and the tip pointing UP).
+    H_flap = tip + 40
+    liner = Svg(W, H_flap)
+    tri_up = [(0, H_flap), (W, H_flap), (W / 2, H_flap - tip)]
+    tri_up_d = poly(tri_up)
+    liner.add(f'<path d="{tri_up_d}" fill="#676f45"/>')
+    inner_tri = [(18, H_flap - 8), (W - 18, H_flap - 8), (W / 2, H_flap - tip + 16)]
+    rose_red_botanical_liner(liner, random.Random(37), W, H_flap, poly(inner_tri))
+    liner.add(f'<path d="{poly(inner_tri, True)}" fill="none" stroke="{GOLD}" stroke-width="1.3" stroke-opacity="0.55"/>')
+    liner.grain(420, tri_up_d, opacity=0.65, fmt="png")
+    liner.raster("envelope-flap-liner.webp", 1.5, quality=86)
+
+    # 4. Deep rose-red envelope interior backing
+    inside = Svg(W, H)
+    rose_red_botanical_liner(inside, random.Random(39), W, H, poly(rect))
+    inside.grain(420, opacity=0.65, fmt="png")
+    inside.raster("envelope-inside.webp", 1.4, quality=84)
 
 
 def seal():
+    """Antique champagne-bronze wax seal."""
     rng = random.Random(41)
     svg = Svg(200, 200)
-    wax = svg.radial([(0, "#fbf6ea", 1), (0.7, "#efe5cf", 1), (1, "#dccdae", 1)], cx=0.45, cy=0.42, fx=0.4, fy=0.35)
-    svg.add(f'<path d="{d(blob(rng, 102, 106, 90, 88, 0.05))}" fill="#3c4a2c" opacity="0.18"/>')
-    svg.add(wash(svg, rng, d(blob(rng, 100, 100, 90, 88, 0.05)), wax, edge="#cbbb98", edge_w=1.5, edge_op=0.8))
-    svg.add('<circle cx="100" cy="100" r="64" fill="none" stroke="#d6c7a6" stroke-width="7"/>')
-    svg.add('<circle cx="99" cy="99" r="64" fill="none" stroke="#fffaf0" stroke-width="2" opacity="0.9"/>')
-    for k in range(28):
-        a = k * math.tau / 28
-        svg.add(f'<circle cx="{f(100 + 75 * math.cos(a))}" cy="{f(100 + 75 * math.sin(a))}" r="2.6" fill="#dccdae"/>')
-        svg.add(f'<circle cx="{f(99.4 + 75 * math.cos(a))}" cy="{f(99.4 + 75 * math.sin(a))}" r="1.3" fill="#fffaf0" opacity="0.9"/>')
+    wax = svg.radial([(0, "#e6d2a4", 1), (0.55, "#b5955a", 1), (0.88, "#886a35", 1), (1, "#6a4f22", 1)], cx=0.42, cy=0.38, fx=0.36, fy=0.32)
+    svg.add(f'<path d="{d(blob(rng, 102, 106, 90, 88, 0.055))}" fill="#241608" opacity="0.28"/>')
+    svg.add(wash(svg, rng, d(blob(rng, 100, 100, 90, 88, 0.055)), wax, edge="#6b5023", edge_w=1.6, edge_op=0.85))
+    svg.add('<circle cx="100" cy="100" r="65" fill="none" stroke="#7c5f2d" stroke-width="7.5"/>')
+    svg.add('<circle cx="99" cy="99" r="65" fill="none" stroke="#f5e6bf" stroke-width="2.2" opacity="0.88"/>')
+    for k in range(30):
+        a = k * math.tau / 30
+        svg.add(f'<circle cx="{f(100 + 76 * math.cos(a))}" cy="{f(100 + 76 * math.sin(a))}" r="2.4" fill="#7c5f2d"/>')
+        svg.add(f'<circle cx="{f(99.3 + 76 * math.cos(a))}" cy="{f(99.3 + 76 * math.sin(a))}" r="1.2" fill="#f8ecd0" opacity="0.9"/>')
     svg.save("seal.svg")
 
 
+# ---------------------------------------------------------------- garden rose bouquets
+
+
+def floral_bouquet():
+    """Lush garden-romance bouquet: burgundy & blush garden roses, ivory bloom, olive eucalyptus."""
+    rng = random.Random(83)
+    W, H = 460, 460
+    svg = Svg(W, H)
+    cx, cy = 230, 240
+    # Radiating olive & eucalyptus foliage
+    for ang, L in [(-1.35, 195), (-0.75, 205), (-0.15, 190), (0.45, 200), (1.1, 185), (1.7, 160), (-2.0, 155)]:
+        svg.add(eucalyptus_branch(svg, rng, cx, cy, ang, L, pairs=5))
+    for ang, L, w in [(-1.6, 100, 24), (-0.95, 110, 26), (0.15, 105, 25), (0.85, 108, 25), (1.5, 95, 22), (-2.3, 88, 20)]:
+        svg.add(leaf(svg, rng, cx, cy, ang, L, w))
+    svg.add(berry_sprig(svg, rng, cx - 25, cy - 20, -1.1, 130))
+    svg.add(berry_sprig(svg, rng, cx + 30, cy - 10, 0.9, 135))
+    svg.add(rosebud(svg, rng, cx - 105, cy - 115, -0.95, 28, "burgundy"))
+    svg.add(rosebud(svg, rng, cx + 115, cy - 95, 0.82, 26, "blush"))
+    svg.add(rosebud(svg, rng, cx + 12, cy - 148, 0.08, 25, "ivory"))
+    # Layered roses: ivory & blush outer, deep burgundy & wine focal roses
+    svg.add(garden_rose(svg, rng, cx - 86, cy - 28, 66, "ivory", 0.3))
+    svg.add(garden_rose(svg, rng, cx + 82, cy - 34, 68, "blush", -0.4))
+    svg.add(garden_rose(svg, rng, cx + 18, cy - 88, 56, "blush", 0.9))
+    svg.add(garden_rose(svg, rng, cx - 32, cy + 54, 58, "wine", -0.7))
+    svg.add(garden_rose(svg, rng, cx + 62, cy + 48, 52, "ivory", 0.5))
+    svg.add(garden_rose(svg, rng, cx - 6, cy - 4, 78, "burgundy", 0.15))
+    svg.raster("bouquet.webp", 1.4, quality=88)
+
+
+def floral_garland():
+    """Graceful horizontal garden-rose & olive-leaf garland for footer & headings."""
+    rng = random.Random(89)
+    W, H = 680, 240
+    svg = Svg(W, H)
+    cx, cy = 340, 128
+    # Sweeping horizontal olive branches left & right
+    svg.add(eucalyptus_branch(svg, rng, cx, cy, -1.42, 275, pairs=6))
+    svg.add(eucalyptus_branch(svg, rng, cx, cy, 1.42, 275, pairs=6))
+    svg.add(eucalyptus_branch(svg, rng, cx, cy, -1.78, 220, pairs=5))
+    svg.add(eucalyptus_branch(svg, rng, cx, cy, 1.78, 220, pairs=5))
+    svg.add(berry_sprig(svg, rng, cx - 80, cy, -1.25, 125))
+    svg.add(berry_sprig(svg, rng, cx + 80, cy, 1.25, 125))
+    svg.add(rosebud(svg, rng, cx - 220, cy - 10, -1.45, 24, "burgundy"))
+    svg.add(rosebud(svg, rng, cx + 220, cy - 10, 1.45, 24, "burgundy"))
+    svg.add(rosebud(svg, rng, cx - 175, cy + 28, -1.85, 22, "blush"))
+    svg.add(rosebud(svg, rng, cx + 175, cy + 28, 1.85, 22, "blush"))
+    # Central cluster of burgundy, blush, and ivory garden roses
+    svg.add(garden_rose(svg, rng, cx - 122, cy + 6, 46, "ivory", 0.4))
+    svg.add(garden_rose(svg, rng, cx + 122, cy + 6, 46, "ivory", -0.4))
+    svg.add(garden_rose(svg, rng, cx - 68, cy - 14, 54, "blush", -0.2))
+    svg.add(garden_rose(svg, rng, cx + 68, cy - 14, 54, "blush", 0.2))
+    svg.add(garden_rose(svg, rng, cx - 42, cy + 26, 42, "wine", 0.8))
+    svg.add(garden_rose(svg, rng, cx + 42, cy + 26, 42, "wine", -0.8))
+    svg.add(garden_rose(svg, rng, cx, cy - 2, 66, "burgundy", 0.1))
+    svg.raster("garland.webp", 1.5, quality=88)
+
+
 def lace_frame():
-    """9-slice lace border for CSS border-image (slice 48)."""
-    rng = random.Random(51)
+    """9-slice delicate ivory crochet lace border for CSS border-image (slice 48)."""
     S, B = 144, 48
     svg = Svg(S, S)
-    color = "#f6f1e5"
-    shade = "#cfc4ad"
+    color = "#f9f5ec"
+    shade = "#cabfa6"
     for side in range(4):
         g = []
         for i in range(S // 16):
@@ -694,46 +1065,39 @@ def stamp():
     svg.save("stamp.svg")
 
 
-def calla():
-    """White calla lily on a long stem: the couple's flower, used as an ornament."""
-    rng = random.Random(81)
-    W, H = 120, 420
-    svg = Svg(W, H)
-    stem = [(62, 120), (60, 220), (58, 320), (60, 418)]
-    svg.add(ink(stem, LEAF_DARK, 7, 0.95))
-    svg.add(ink(stem, LEAF_LIGHT, 2, 0.6))
-    svg.add(leaf(svg, rng, 59, 300, -0.55, 120, 16))
-    spathe = [(64, 128), (40, 112), (24, 82), (20, 52), (30, 26), (52, 10), (80, 6), (104, 14), (112, 28), (96, 40), (84, 62), (82, 92), (74, 116)]
-    white = svg.linear([(0, "#fffdf6", 1), (0.6, "#f4f0e2", 1), (1, "#ddd8bf", 1)], 0, 0, 1, 1)
-    svg.add(wash(svg, rng, d(wobble(rng, spathe, 0.8, 4)), white, [(70, 60, 26, 40, "#e9e3cc", 0.5), (40, 70, 14, 30, "#ffffff", 0.6)], "#b9b394", 1.2, 0.8))
-    throat = [(66, 120), (52, 96), (50, 60), (62, 34), (84, 26), (78, 48), (72, 80), (72, 110)]
-    svg.add(f'<path d="{d(throat)}" fill="#cfd1a8" opacity="0.55"/>')
-    svg.add(ink([(64, 114), (62, 80), (66, 52)], "#e0b64a", 7, 0.95))
-    svg.add(ink([(36, 100), (32, 70), (40, 40)], "#c9c3a6", 1, 0.7))
-    svg.save("calla.svg")
-
-
 def paper_texture():
-    """Tileable warm paper grain; multiplied over art and sections in CSS."""
+    """Mathematically seamless toroidal cotton-paper texture (zero tiling seams)."""
     rng = random.Random(71)
     size = 320
-    noise = Image.effect_noise((size, size), 22).filter(ImageFilter.GaussianBlur(0.6))
-    mottle = Image.effect_noise((size // 16, size // 16), 40).resize((size, size), Image.BICUBIC).filter(ImageFilter.GaussianBlur(10))
-    tile = Image.new("L", (size * 3, size * 3))
-    for i in range(3):
-        for j in range(3):
-            tile.paste(Image.blend(noise, mottle, 0.4), (i * size, j * size))
-    tile = tile.filter(ImageFilter.GaussianBlur(0.5)).crop((size, size, size * 2, size * 2))
+
+    def periodic_layer(small_n, sigma, blur):
+        # Generate small tile, tile 3x3 BEFORE resizing and blurring, then crop center -> 100% periodic.
+        base = Image.effect_noise((small_n, small_n), sigma)
+        big3 = Image.new("L", (small_n * 3, small_n * 3))
+        for i in range(3):
+            for j in range(3):
+                big3.paste(base, (i * small_n, j * small_n))
+        up = big3.resize((size * 3, size * 3), Image.BICUBIC).filter(ImageFilter.GaussianBlur(blur))
+        return up.crop((size, size, size * 2, size * 2))
+
+    fine = periodic_layer(size, 18, 0.55)
+    mid = periodic_layer(40, 24, 3.5)
+    soft = periodic_layer(10, 26, 12.0)
+    tile = Image.blend(Image.blend(fine, mid, 0.35), soft, 0.25)
+
+    # Toroidally wrapped fine cotton fibers
     px = tile.load()
-    for _ in range(140):
+    for _ in range(130):
         x, y = rng.randrange(size), rng.randrange(size)
         a = rng.uniform(0, math.pi)
-        for t in range(rng.randint(6, 18)):
+        for t in range(rng.randint(5, 14)):
             xx, yy = int(x + t * math.cos(a)) % size, int(y + t * math.sin(a)) % size
-            px[xx, yy] = max(0, px[xx, yy] - 18)
+            px[xx, yy] = max(0, px[xx, yy] - 11)
+
     lo, hi = tile.getextrema()
-    out = tile.point(lambda v: round(222 + (v - lo) * 33 / max(1, hi - lo)))
-    rgb = Image.merge("RGB", (out, out.point(lambda v: v - 2), out.point(lambda v: v - 7)))
+    # Keep paper subtly textured without harsh contrast so tiled surfaces stay velvety
+    out = tile.point(lambda v: round(235 + (v - lo) * 20 / max(1, hi - lo)))
+    rgb = Image.merge("RGB", (out, out.point(lambda v: max(0, v - 2)), out.point(lambda v: max(0, v - 6))))
     rgb.save(OUT / "paper.webp", "WEBP", quality=92)
     png = io.BytesIO()
     rgb.save(png, "PNG")
@@ -747,10 +1111,13 @@ if __name__ == "__main__":
     paper_texture()
     door_leaf(False, 101)
     door_leaf(True, 202)
+    silk_bow_half(False)
+    silk_bow_half(True)
     frame()
     hanoi()
     envelope()
     seal()
+    floral_bouquet()
+    floral_garland()
     lace_frame()
     stamp()
-    calla()
