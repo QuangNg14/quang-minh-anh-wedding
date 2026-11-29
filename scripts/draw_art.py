@@ -517,11 +517,13 @@ def filigree_cutout_paths(w, h, arch, mirror):
     holes.append(circle_hole(w - 30, arch - 12, 16))
 
     # 2. Vertical side-border lace eyelets along hinge and meeting-seam rails
+    #    (skip meeting-seam cutouts near y=420..520 to leave a solid boss for the brass door handle)
     for y in range(215, 865, 42):
         holes.append(oval_hole(28, y, 7, 13))
         holes.append(circle_hole(28, y + 21, 4.2))
-        holes.append(oval_hole(w - 22, y, 6.5, 12))
-        holes.append(circle_hole(w - 22, y + 21, 4.0))
+        if not (410 <= y <= 515):
+            holes.append(oval_hole(w - 22, y, 6.5, 12))
+            holes.append(circle_hole(w - 22, y + 21, 4.0))
 
     # 3. Five delicate stacked baroque lace scroll medallions down the leaf body
     # Fine filigree scrollwork and curved lace cartouches.
@@ -534,6 +536,9 @@ def filigree_cutout_paths(w, h, arch, mirror):
             holes.append(teardrop(mid_x + sx * 48, cy, 18, 28, sx * 90))
             holes.append(oval_hole(mid_x + sx * 80, cy, 11, 20, 0))
             for sy in (-1, 1):
+                # Keep a solid olive-cardstock boss behind the brass door knob (x ~ w-48, y ~ 468)
+                if sx == 1 and ((row == 1 and sy == 1) or (row == 2 and sy == -1)):
+                    continue
                 holes.append(teardrop(mid_x + sx * 36, cy + sy * 38, 12, 22, sx * sy * 48 + (180 if sy > 0 else 0)))
                 holes.append(teardrop(mid_x + sx * 72, cy + sy * 36, 11, 19, sx * sy * -35 + (180 if sy > 0 else 0)))
                 holes.append(circle_hole(mid_x + sx * 94, cy + sy * 44, 6.5))
@@ -589,51 +594,31 @@ def door_leaf(mirror, seed):
     svg.add(f'<path d="{outer_d}" fill="none" stroke="{GOLD_LIGHT}" stroke-width="1.1" stroke-opacity="0.38"/>')
 
     svg.grain(520, lace_d, opacity=0.72, fmt="png", evenodd=True)
+
+    # 4. Sculpted antique brass backplate escutcheon, round doorknob, and hanging ring knocker
+    kx = (w - 46) if not mirror else 46
+    ky = 460
+    # Solid olive backing medallion behind the hardware so lace never shows underneath the plate
+    plate_bg = ellipse_pts(kx, ky + 14, 26, 52, 28)
+    svg.add(f'<path d="{d(plate_bg)}" fill="{OLIVE}" stroke="{OLIVE_DEEP}" stroke-width="1.5"/>')
+    # Ornate antique brass backplate with subtle drop shadow
+    plate = ellipse_pts(kx, ky + 12, 18, 42, 28)
+    plate_sh = ellipse_pts(kx + (2 if not mirror else -2), ky + 15, 18, 42, 28)
+    brass_plate = svg.linear([(0, GOLD_LIGHT, 1), (0.45, GOLD, 1), (1, GOLD_DARK, 1)], 0, 0, 1, 1)
+    svg.add(f'<path d="{d(plate_sh)}" fill="#1f250e" opacity="0.35"/>')
+    svg.add(f'<path d="{d(plate)}" fill="{brass_plate}" stroke="#5f4717" stroke-width="1.4"/>')
+    svg.add(f'<path d="{d(ellipse_pts(kx, ky + 12, 13, 35, 24))}" fill="none" stroke="#f7e8be" stroke-width="0.9" stroke-opacity="0.75"/>')
+    # Hanging brass ring knocker
+    svg.add(f'<circle cx="{f(kx + (1.5 if not mirror else -1.5))}" cy="{ky + 29}" r="14.5" fill="none" stroke="#1f250e" stroke-width="4.2" stroke-opacity="0.32"/>')
+    svg.add(f'<circle cx="{f(kx)}" cy="{ky + 27}" r="14.5" fill="none" stroke="{GOLD_DARK}" stroke-width="4.6"/>')
+    svg.add(f'<circle cx="{f(kx)}" cy="{ky + 27}" r="14.5" fill="none" stroke="{GOLD_LIGHT}" stroke-width="1.8" stroke-opacity="0.88"/>')
+    # Sculpted round brass doorknob
+    svg.add(f'<circle cx="{f(kx + (1.5 if not mirror else -1.5))}" cy="{ky + 3}" r="14.5" fill="#1f250e" opacity="0.32"/>')
+    knob = svg.radial([(0, "#fbf0cf", 1), (0.42, GOLD_LIGHT, 1), (0.78, GOLD, 1), (1, "#6a4f1b", 1)], cx=0.38, cy=0.34, r=0.66, fx=0.32, fy=0.28)
+    svg.add(f'<circle cx="{f(kx)}" cy="{ky}" r="14.5" fill="{knob}" stroke="#5c4314" stroke-width="1.5"/>')
+    svg.add(f'<circle cx="{f(kx)}" cy="{ky}" r="9.5" fill="none" stroke="#fbf0cf" stroke-width="0.9" stroke-opacity="0.65"/>')
+
     svg.raster(f"door-{'right' if mirror else 'left'}.webp", 1.75, quality=86)
-
-
-def silk_bow_half(mirror):
-    """Half of a soft, matte-satin dusty blush silk bow tied across the lace doors."""
-    W, H = 320, 320
-    svg = Svg(W, H)
-    mx = (lambda x: W - x) if mirror else (lambda x: x)
-
-    def mpts(pts):
-        return [(mx(x), y) for x, y in pts]
-
-    # Delicate horizontal satin ribbon band across the olive lace gate
-    band_pts = [(0, 122), (314, 122), (314, 144), (0, 144)]
-    band_grad = svg.linear([(0, "#b96f85", 1), (0.35, "#e2b1bf", 1), (0.65, "#f0d0d9", 1), (1, "#c37a90", 1)], 0, 0, 0, 1)
-    svg.add(f'<path d="{poly(mpts([(0, 125), (314, 125), (314, 149), (0, 149)]))}" fill="#231217" opacity="0.22"/>')
-    svg.add(f'<path d="{poly(mpts(band_pts))}" fill="{band_grad}" stroke="#9a5268" stroke-width="0.7" stroke-opacity="0.4"/>')
-
-    # Graceful angled silk tail with crisp diagonal cut end
-    tail_pts = [(302, 138), (242, 186), (176, 244), (154, 272), (186, 268), (246, 210), (308, 150)]
-    tail_grad = svg.linear([(0, "#bd7288", 1), (0.45, "#e7bcc8", 1), (0.78, "#f3d8e0", 1), (1, "#d08ba0", 1)], 0, 0, 1, 1)
-    svg.add(f'<path d="{d(mpts([(x, y + 5) for x, y in tail_pts]))}" fill="#231217" opacity="0.18"/>')
-    svg.add(f'<path d="{d(mpts(tail_pts))}" fill="{tail_grad}" stroke="#9a5268" stroke-width="0.8" stroke-opacity="0.35"/>')
-
-    # Back loop depth layer (gives genuine folded silk volume)
-    back_loop = [(308, 128), (234, 88), (156, 78), (124, 108), (144, 142), (222, 144), (304, 138)]
-    back_grad = svg.linear([(0, "#9e5369", 1), (0.55, "#c57c92", 1), (1, "#974b61", 1)], 0, 0, 1, 1)
-    svg.add(f'<path d="{d(mpts([(x, y + 6) for x, y in back_loop]))}" fill="#231217" opacity="0.2"/>')
-    svg.add(f'<path d="{d(mpts(back_loop))}" fill="{back_grad}" stroke="#894257" stroke-width="0.8" stroke-opacity="0.4"/>')
-
-    # Front sculpted pleated satin bow loop (soft asymmetric silk drape, no plastic stroke)
-    front_loop = [(308, 130), (254, 96), (178, 86), (138, 108), (134, 138), (168, 162), (244, 154), (306, 142)]
-    front_grad = svg.linear([(0, "#d793a7", 1), (0.32, "#f3d7df", 1), (0.62, "#e5b5c3", 1), (1, "#b86b81", 1)], 0, 0, 0.25, 1)
-    svg.add(f'<path d="{d(mpts(front_loop))}" fill="{front_grad}" stroke="#9a5268" stroke-width="0.9" stroke-opacity="0.38"/>')
-    # Soft pinched silk pleats radiating from the knot
-    svg.add(ink(mpts([(296, 132), (242, 118), (176, 114)]), "#9f556b", 1.3, 0.32))
-    svg.add(ink(mpts([(296, 137), (236, 138), (168, 140)]), "#9f556b", 1.1, 0.26))
-    svg.add(ink(mpts([(290, 126), (234, 102), (172, 98)]), "#fbf1f4", 1.8, 0.42))
-
-    # Central silk knot (slim, softly pleated)
-    knot_pts = [(294, 116), (319, 115), (319, 151), (294, 150), (288, 133)]
-    knot_grad = svg.linear([(0, "#b86d83", 1), (0.38, "#f0cfd8", 1), (0.72, "#de9fb1", 1), (1, "#a75c72", 1)], 0, 0, 0, 1)
-    svg.add(f'<path d="{d(mpts(knot_pts))}" fill="{knot_grad}" stroke="#8d465b" stroke-width="0.85" stroke-opacity="0.45"/>')
-
-    svg.raster(f"bow-{'right' if mirror else 'left'}.webp", 1.5, quality=88)
 
 
 def frame():
@@ -1111,8 +1096,6 @@ if __name__ == "__main__":
     paper_texture()
     door_leaf(False, 101)
     door_leaf(True, 202)
-    silk_bow_half(False)
-    silk_bow_half(True)
     frame()
     hanoi()
     envelope()

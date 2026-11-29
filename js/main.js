@@ -198,22 +198,51 @@ for (const link of $$('a', menu)) link.addEventListener('click', () => menu.clos
 
 const letter = $('#letter');
 const envelope = $('.envelope', letter);
+const pocket = $('.envelope__pocket', letter);
 const letterSheet = $('#invite-card');
-const formalCard = $('.formal-card', letter);
+const rsvpCard = $('.rsvp-card', letter);
 const letterToggle = $('.letter__toggle', letter);
 const letterControls = $$('[aria-controls="invite-card"]', letter);
+let envelopeScrollRaf = 0;
+
+// Keep the envelope pocket anchored in view while the card rises out of it so the
+// guest visibly watches the invitation emerge from inside rather than pushing the pocket off-screen.
+function followRisingCard() {
+  window.cancelAnimationFrame(envelopeScrollRaf);
+  if (reduceMotion.matches) return;
+  const targetPocketBottom = Math.min(window.innerHeight - 56, pocket.getBoundingClientRect().bottom + 240);
+  const start = performance.now();
+  let stopped = false;
+  const cancel = () => { stopped = true; window.cancelAnimationFrame(envelopeScrollRaf); };
+  window.addEventListener('wheel', cancel, { once: true, passive: true });
+  window.addEventListener('touchstart', cancel, { once: true, passive: true });
+  function step(now) {
+    if (stopped || envelope.dataset.open !== 'true') return;
+    const pRect = pocket.getBoundingClientRect();
+    const cRect = rsvpCard.getBoundingClientRect();
+    // Follow the pocket downward until either it reaches the anchor or the card's top nears the topbar.
+    const desiredShift = pRect.bottom - targetPocketBottom;
+    const maxShift = Math.max(0, cRect.top - 72);
+    const shift = Math.min(desiredShift, maxShift);
+    if (shift > 1) window.scrollBy(0, shift);
+    if (now - start < 1100) envelopeScrollRaf = requestAnimationFrame(step);
+  }
+  envelopeScrollRaf = requestAnimationFrame(step);
+}
 
 function setEnvelopeOpen(open, { focus = false } = {}) {
   window.clearTimeout(autoLetterTimer);
+  window.cancelAnimationFrame(envelopeScrollRaf);
   envelope.dataset.open = String(open);
   letter.dataset.open = String(open);
   letterSheet.setAttribute('aria-hidden', String(!open));
   letterSheet.inert = !open;
   for (const el of letterControls) el.setAttribute('aria-expanded', String(open));
   letterToggle.textContent = open ? 'Close Envelope' : 'Open Invitation & RSVP';
+  if (open) followRisingCard();
   if (focus) {
     window.setTimeout(() => {
-      if (open) formalCard.focus({ preventScroll: true });
+      if (open) rsvpCard.focus({ preventScroll: true });
       else $('.seal', letter).focus();
     }, reduceMotion.matches ? 50 : 600);
   }
@@ -326,11 +355,11 @@ rsvpForm.addEventListener('submit', async (e) => {
       rsvpError.textContent = 'Could not send your details right now. Please try again in a moment.';
       rsvpError.hidden = false;
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Send My Address & RSVP';
+      submitBtn.textContent = 'Send RSVP';
       return;
     }
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Send My Address & RSVP';
+    submitBtn.textContent = 'Send RSVP';
   }
 
   try { localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(payload)); } catch {}

@@ -1,8 +1,8 @@
-# Minh Anh & Quang · December 19, 2027 · Hanoi
+# Quang & Minh Anh · December 19, 2027 · Hanoi
 
-The wedding website for Minh Anh and Quang. It is a static site (plain HTML, CSS, and ES modules) with no runtime dependencies.
+The wedding website for Quang and Minh Anh. It is a static site (plain HTML, CSS, and ES modules) with no runtime dependencies.
 
-Guests click anywhere on olive laser-cut baroque lace arched doors tied with a blush silk bow. The bow unties, the doors swing open onto a watercolor Hanoi scene, and an olive-green envelope with a deep rose-red botanical liner opens automatically to reveal the formal invitation and mailing-address RSVP form. The envelope can be closed and reopened repeatedly, and the top bar lets guests return to the doors or open the spinning vinyl music player anytime.
+Guests click anywhere on olive laser-cut baroque lace arched doors with antique brass doorknobs. The doors swing open onto a watercolor Hanoi scene, and an olive-green envelope lined in deep rose-red botanicals opens automatically so the concise **A & Q** invitation and mailing-address RSVP card rises smoothly out of the pocket. The envelope toggles open and closed repeatedly, and the top bar lets guests return to the doors or open the vinyl music player anytime.
 
 ## Run it locally
 
@@ -30,6 +30,6 @@ Runs the countdown time-zone unit tests (Hanoi, UTC+7) using Node's built-in tes
 
 ## Art and photos
 
-- `scripts/draw_art.py` procedurally generates the laser-cut olive lace doors, blush silk bow, garden-rose arch frame, golden-hour Hanoi scene, olive & rose-red botanical envelope, bronze wax seal, rose bouquets & garland, lace border, stamp, and seamless cotton paper texture. Run `pip install pillow resvg_py` then `python scripts/draw_art.py`.
+- `scripts/draw_art.py` procedurally generates the laser-cut olive lace doors with antique brass doorknobs and ring knockers, garden-rose arch frame, golden-hour Hanoi scene, olive & rose-red botanical envelope, bronze wax seal, rose bouquets & garland, lace border, stamp, and seamless cotton paper texture. Run `pip install pillow resvg_py` then `python scripts/draw_art.py`.
 - `scripts/optimize_photos.py` resizes, warm-grades, and strips metadata from the couple's photos (`_private/originals/` -> `assets/photos/`).
 - Fonts are self-hosted Google Fonts under the SIL Open Font License (`assets/fonts/OFL-*.txt`).

@@ -1,6 +1,6 @@
 # Design
 
-A luxury paper wedding invitation brought to life on the web: olive laser-cut lace arched doors tied with a blush silk bow part to reveal golden-hour Hanoi and an olive-and-rose-red interactive letter.
+A luxury paper wedding invitation brought to life on the web: olive laser-cut lace arched doors with antique brass doorknobs open onto golden-hour Hanoi and an olive-and-rose-red interactive envelope whose **A & Q** invitation card slides out from inside.
 
 ## Color
 
@@ -29,14 +29,14 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 
 ## Components
 
-- **Lace Doors:** Transparent openwork olive laser-cut baroque lace leaves (`door-left.webp`, `door-right.webp`), parting blush silk bow (`bow-left.webp`, `bow-right.webp`), and garden-rose arch frame (`frame.webp`).
-- **Interactive Letter:** Olive-green cotton cover (`envelope-body.webp`, `envelope-flap-front.webp`) with antique bronze `MQ` wax seal (`seal.svg`), hinging open in 3D to expose the deep rose-red peony liner (`envelope-flap-liner.webp`, `envelope-inside.webp`) and unfolding the baroque rose-red formal invitation + blush-ivory `Kindly RSVP` mailing-address card.
-- **Vinyl Music Drawer:** Spinning miniature vinyl button in the top bar opening an olive-and-gold sleeve drawer with Elvis Presley's *"Can't Help Falling in Love"* via Spotify embed (or optional local `MUSIC_SRC` audio).
-- **Stationery Sections:** Arched gold-rimmed portraits, polaroids with blush washi tape, 9-slice crochet-lace Wedding Weekend card, Hanoi travel postcard with Turtle Tower stamp and postmark, burgundy-pinned guidebook, FAQ accordion, and garden-rose garland footer (`garland.webp`).
+- **Lace Doors:** Transparent openwork olive laser-cut baroque lace leaves with sculpted antique brass backplates, doorknobs, and hanging ring knockers (`door-left.webp`, `door-right.webp`), framed by a garden-rose arch (`frame.webp`).
+- **Interactive Envelope:** Olive-green cotton cover (`envelope-body.webp`, `envelope-flap-front.webp`) with antique bronze `AQ` wax seal (`seal.svg`), hinging open in 3D to expose the deep rose-red peony liner (`envelope-flap-liner.webp`, `envelope-inside.webp`) while the concise **A & Q** `Kindly RSVP` mailing-address card rises directly out of the pocket.
+- **Vinyl Music Drawer:** Miniature vinyl button in the top bar opening an olive-and-gold sleeve drawer with Elvis Presley's *"Can't Help Falling in Love"* via Spotify embed (or optional local `MUSIC_SRC` audio).
+- **Stationery Sections:** Arched gold-rimmed portraits, polaroids with blush washi tape, 9-slice crochet-lace Wedding Weekend card, Hanoi travel postcard + Traveler's Pocket Guide (Vietnam e-visa & Grab), burgundy-pinned guidebook, FAQ accordion, and garden-rose garland footer (`garland.webp`).
 
 ## Motion
 
-- Clicking anywhere on the lace doors unties the blush bow (0.65 s), swings the lace leaves inward (2.2 s, GPU-composited transforms), glides through the arch onto Hanoi, writes in "Save the Date", and gently unseals the envelope so the address form is ready in one click.
-- The top bar `Doors` control smoothly brings the closed doors back without reloading; the envelope toggles open and closed repeatedly via a 3D flap rotation paired with a `grid-template-rows` sheet expansion.
+- Clicking anywhere on the lace doors swings the lace leaves inward (2.2 s, GPU-composited transforms), glides through the arch onto Hanoi, writes in "Save the Date", and gently unseals the envelope so the **A & Q** address card rises from inside in one click.
+- The top bar `Doors` control smoothly brings the closed doors back without reloading; the envelope toggles open and closed repeatedly via a 3D flap rotation paired with a `grid-template-rows` slot expansion and vertical slide.
 - `prefers-reduced-motion: reduce` replaces 3D swings, sweeps, drawer slide-in, and vinyl spin with clean fades.
 - Seamless toroidal `paper.webp` provides cotton grain without tiling seams; animated assets ship as WebP bitmaps for smooth mobile compositing.

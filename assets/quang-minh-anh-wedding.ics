@@ -1,15 +1,14 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Minh Anh & Quang//Wedding//EN
+PRODID:-//Quang & Minh Anh//Wedding//EN
 CALSCALE:GREGORIAN
 BEGIN:VEVENT
 UID:wedding-20271219@quang-minh-anh
 DTSTAMP:20261129T000000Z
 DTSTART;VALUE=DATE:20271219
 DTEND;VALUE=DATE:20271220
-SUMMARY:Minh Anh & Quang's Wedding
+SUMMARY:Quang & Minh Anh's Wedding
 LOCATION:Hanoi\, Vietnam
-DESCRIPTION:Wedding celebration in Hanoi. Venue and schedule details to fol
- low.
+DESCRIPTION:Wedding celebration in Hanoi\, Vietnam.
 END:VEVENT
 END:VCALENDAR

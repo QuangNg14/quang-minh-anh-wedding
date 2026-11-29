@@ -7,13 +7,13 @@
 web
 
 ## Users
-Wedding guests opening a shared link, primarily on phones, travelling to or celebrating in Hanoi on December 19, 2027. Minh Anh and Quang own and maintain the site.
+Wedding guests opening a shared link, primarily on phones, travelling to or celebrating in Hanoi on December 19, 2027. Quang and Minh Anh own and maintain the site.
 
 ## Product Purpose
-An interactive English-language wedding invitation and destination guide for Minh Anh & Quang's celebration in Hanoi, Vietnam. Guests experience the lace-door opening, immediately share their mailing address & RSVP with the fewest clicks possible so physical invitations can be sent, and explore the wedding weekend, travel notes, Hanoi highlights, and FAQs.
+An interactive English-language wedding invitation and destination guide for Quang & Minh Anh's celebration in Hanoi, Vietnam. Guests experience the lace-door opening, immediately share their mailing address & RSVP with the fewest clicks possible so physical invitations can be sent, and explore the couple's long-distance journey, wedding weekend, Hanoi traveler's guide (e-visa, Grab, stays), sights, and FAQs.
 
 ## Positioning
-A custom-coded luxury stationery experience rather than a generic template: laser-cut olive lace doors with a blush silk bow, an olive-green envelope lined in deep rose-red botanicals, spinning vinyl music player, and curated editorial moments.
+A custom-coded luxury stationery experience rather than a generic template: laser-cut olive lace doors with antique brass doorknobs, an olive-green envelope lined in deep rose-red botanicals with a rising **A & Q** invitation card, vinyl music player, and curated editorial moments.
 
 ## Operating Context
 Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. English only.
@@ -25,14 +25,14 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 - Exact venue, times, dress code, and hotel recommendations remain to be announced and are never fabricated.
 
 ## Brand Commitments
-- Name order: **Minh Anh & Quang** (monogram **M & Q** / **MQ**) everywhere.
+- Names: **Quang & Minh Anh** across the site, with **A & Q** (**AQ** on circular seals) inside the envelope and monograms.
 - Palette: olive-moss green, deep rose-red / burgundy, dusty blush pink, antique champagne gold, and seamless ivory cotton paper.
-- Botanical motifs: laser-cut olive filigree lace doors with blush silk bow; burgundy, blush, and ivory garden roses & olive eucalyptus foliage.
+- Botanical motifs: laser-cut olive filigree lace doors with antique brass doorknobs & ring knockers; burgundy, blush, and ivory garden roses & olive eucalyptus foliage.
 - Curated couple photography (not a photo album); zero private material or third-party photos committed.
 
 ## Evidence on Hand
-- Story milestones: together since November 15, 2019 (17:55), NerdInvestor (2021), Washington D.C. third anniversary (November 29, 2022), Pathwise co-founders (November 8, 2024), proposal, marriage registered in New York City (June 26, 2026), wedding in Hanoi (December 19, 2027).
-- Wedding Weekend order: Welcome & Rehearsal Dinner -> The Betrothal -> The Bridal Procession -> Ceremony & Wedding Banquet.
+- Story milestones (long-distance & geography): together since November 15, 2019 (Hanoi), long distance begins August 13, 2021 (Houston, TX ↔ Philadelphia, PA), first full-time jobs July 2024 (Seattle, WA ↔ New York, NY), moved in together July 29, 2025 (New York), proposal, marriage registered in New York City (June 26, 2026), wedding in Hanoi (December 19, 2027).
+- Wedding Weekend order: Welcome & Rehearsal Dinner -> Traditional Tea Ceremony -> The Bridal Procession -> Ceremony & Wedding Banquet.
 - Five optimized couple photos in `assets/photos/`; originals stay in git-ignored `_private/`.
 
 ## Product Principles
