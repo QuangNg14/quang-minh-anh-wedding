@@ -1,23 +1,4 @@
 <!doctype html>
-<!--
-THESIS: A luxury wedding invitation you physically walk through. Olive
-laser-cut lace arched doors with antique brass doorknobs open onto golden-hour
-watercolor Hanoi and an olive-green envelope lined in deep rose-red botanicals,
-out of which the concise A & Q invitation and mailing-address RSVP card rises.
-OWN-WORLD: Olive-moss lace & envelope cardstock (#5f6b3a), deep rose-red
-interior & accents (#560e28), dusty blush (#f4e6ea), antique champagne gold
-(#c7a45a) on seamless ivory cotton paper (#faf6ee). Pinyon Script with
-Cormorant Garamond.
-STORY: Guests open the lace doors, receive the rising A & Q invitation &
-address card, count down to December 19, 2027, follow Quang & Minh Anh's
-long-distance journey from Hanoi to Houston, Philadelphia, Seattle, and New
-York, view the Wedding Weekend (Welcome & Rehearsal Dinner before Traditional
-Tea Ceremony), and use the Hanoi traveler's guide (Grab, e-visa, stays).
-FIRST VIEWPORT: Full-height olive laser-cut lace doors with antique brass
-doorknobs & ring knockers framed by garden roses. Click anywhere on the doors
-to enter; return to the doors anytime from the top bar.
-FORM: Pinned by the couple's stationery, lace door, and palette references.
--->
 <html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
@@ -35,7 +16,6 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
   <link rel="preload" href="assets/art/frame.webp" as="image">
   <link rel="preload" href="assets/art/door-left.webp" as="image">
   <link rel="preload" href="assets/art/door-right.webp" as="image">
-  <link rel="preload" href="assets/art/hanoi.webp" as="image">
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/styles.css">
   <script>
@@ -45,8 +25,14 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
       root.classList.replace('no-js', 'js');
       try {
         var params = new URLSearchParams(location.search);
+        if (params.get('art') === 'photo') root.classList.add('photo-edition');
         if (location.hash || params.get('intro') === '0') {
           root.classList.add('intro-done');
+          var portrait = document.createElement('link');
+          portrait.rel = 'preload';
+          portrait.as = 'image';
+          portrait.href = 'assets/photos/fountain-' + (root.classList.contains('photo-edition') ? 'photo' : 'watercolor') + '.webp';
+          document.head.append(portrait);
         } else {
           root.classList.add('intro-active');
         }
@@ -109,7 +95,7 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
     <img class="menu__floral" src="assets/art/garland.webp" width="340" height="120" alt="" aria-hidden="true">
     <nav>
       <ul class="menu__list">
-        <li><a href="#letter" class="js-open-letter-link">Invitation &amp; RSVP</a></li>
+        <li><a href="#letter" class="js-open-letter-link">Share your address</a></li>
         <li><a href="#countdown">Countdown</a></li>
         <li><a href="#story">Our Story</a></li>
         <li><a href="#schedule">Wedding Weekend</a></li>
@@ -127,34 +113,38 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
   <!-- Laser-cut olive lace doors with antique brass doorknobs. Click anywhere on the doors to enter. -->
   <div class="intro" id="intro">
     <div class="intro__stage">
-      <div class="intro__top">
-        <p class="intro__invite">Together with their families</p>
-        <p class="intro__names script">Quang <span class="amp">&amp;</span> Minh Anh</p>
-        <p class="intro__place">December 19, 2027 · Hanoi</p>
-      </div>
-      <button type="button" class="intro__door" aria-label="Click the lace doors to enter Quang and Minh Anh's wedding invitation">
+      <button type="button" class="intro__door" aria-label="Open the doors to Quang and Minh Anh’s save the date">
         <span class="intro__glow" aria-hidden="true"></span>
         <span class="intro__leaf intro__leaf--left" aria-hidden="true"></span>
         <span class="intro__leaf intro__leaf--right" aria-hidden="true"></span>
         <span class="intro__frame" aria-hidden="true"></span>
       </button>
-      <p class="intro__whisper" aria-hidden="true">Tap the doors to enter</p>
     </div>
   </div>
 
   <main id="main" tabindex="-1">
-    <!-- Revealed watercolor Hanoi + Interactive Olive & Rose-Red Envelope -->
     <section class="entrance" id="top" aria-labelledby="hero-title">
       <div class="entrance__art" aria-hidden="true"></div>
       <div class="entrance__veil" aria-hidden="true"></div>
 
       <div class="entrance__header">
+        <img class="hero__lockets" src="assets/art/lockets.svg" width="146" height="98" alt="A and Q heart lockets">
         <h1 class="hero__title script" id="hero-title">Save the Date</h1>
         <p class="hero__names">Quang <span class="amp">&amp;</span> Minh Anh</p>
-        <p class="hero__meta"><time datetime="2027-12-19">December 19, 2027</time> · Hanoi, Vietnam</p>
+        <p class="hero__meta"><time datetime="2027-12-18">18</time> &amp; <time datetime="2027-12-19">19 December 2027</time></p>
+        <p class="hero__place">Hanoi, Vietnam</p>
+        <p class="hero__note">The city where our story began.</p>
       </div>
 
-      <div class="letter" id="letter" data-open="false">
+      <div class="entrance__response" id="letter">
+        <p>Formal invitation to follow</p>
+        <a class="address-link js-open-letter-link" href="#letter" aria-haspopup="dialog">Kindly share your address with us</a>
+        <p class="address-offline">Please send your name and full mailing address to either of us in a private message.</p>
+      </div>
+    </section>
+
+      <dialog class="letter" id="address-dialog" aria-label="Share your mailing address">
+        <button type="button" class="letter__dismiss" aria-label="Close address envelope" autofocus>&times;</button>
         <div class="envelope-stage">
           <img class="envelope__bouquet envelope__bouquet--left" src="assets/art/bouquet.webp" width="322" height="322" alt="" aria-hidden="true">
           <img class="envelope__bouquet envelope__bouquet--right" src="assets/art/bouquet.webp" width="322" height="322" alt="" aria-hidden="true">
@@ -171,55 +161,33 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
               <span class="envelope__flap-back" aria-hidden="true"></span>
             </button>
 
-            <!-- Concise A & Q invitation & mailing-address card sliding up from inside the envelope -->
             <div class="letter-sheet" id="invite-card">
               <div class="letter-sheet__inner">
                 <section class="rsvp-card" tabindex="-1" aria-labelledby="rsvp-title">
                   <div class="rsvp-crest" aria-hidden="true"><span class="script">A &amp; Q</span></div>
-                  <h2 class="rsvp-card__title script" id="rsvp-title">Kindly RSVP</h2>
-                  <p class="rsvp-card__sub">We’re getting ready to send out our formal invitations! Please share your information with us so we can make sure your invite finds its way to you.</p>
+                  <h2 class="rsvp-card__title script" id="rsvp-title">A letter for you</h2>
+                  <p class="rsvp-card__sub">We’d love to send you a paper invitation. Whose names shall we write on the envelope, and where should it go?</p>
 
                   <form class="rsvp-form" id="rsvp-form" method="post" novalidate>
                     <div class="field">
-                      <label for="rsvp-name">Who will the invitation arrive to? Please list your names: <span aria-hidden="true">*</span></label>
+                      <label for="rsvp-name">Name(s) on the envelope</label>
                       <input id="rsvp-name" name="name" type="text" required autocomplete="name">
                     </div>
 
                     <div class="field">
-                      <label for="rsvp-address">What’s your mailing address? <span aria-hidden="true">*</span></label>
-                      <textarea id="rsvp-address" name="address" rows="2" required autocomplete="street-address"></textarea>
+                      <label for="rsvp-address">Full mailing address, including country</label>
+                      <textarea id="rsvp-address" name="address" rows="3" required autocomplete="street-address"></textarea>
                     </div>
-
-                    <div class="field">
-                      <label for="rsvp-details">Any additional details we need to know with your mailing address?</label>
-                      <input id="rsvp-details" name="details" type="text">
-                    </div>
-
-                    <fieldset class="field field--choice">
-                      <legend>Will you be able to celebrate with us in Hanoi?</legend>
-                      <div class="choice-row">
-                        <label class="choice-pill">
-                          <input type="radio" name="attending" value="yes">
-                          <span>Joyfully Accepts</span>
-                        </label>
-                        <label class="choice-pill">
-                          <input type="radio" name="attending" value="no">
-                          <span>Regretfully Declines</span>
-                        </label>
-                      </div>
-                    </fieldset>
-
+                    <p class="address-help" id="address-help" role="status"></p>
                     <p class="rsvp-error" role="alert" hidden></p>
-
-                    <button type="submit" class="rsvp-submit">Send RSVP</button>
+                    <button type="submit" class="rsvp-submit" aria-describedby="address-help">Share address</button>
+                    <button type="submit" class="address-copy" hidden>Copy for a message instead</button>
                   </form>
-
-                  <noscript><p class="rsvp-noscript">Enable JavaScript to submit your mailing address and RSVP online.</p></noscript>
 
                   <div class="rsvp-done" id="rsvp-done" role="status" aria-live="polite" hidden>
                     <p class="rsvp-done__heading script" tabindex="-1" data-rsvp-heading>Thank you!</p>
                     <p class="rsvp-done__summary" data-rsvp-summary></p>
-                    <button type="button" class="rsvp-done__edit">Update details</button>
+                    <button type="button" class="rsvp-done__edit">Close envelope</button>
                   </div>
                 </section>
               </div>
@@ -233,11 +201,7 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
           </div>
         </div>
 
-        <button type="button" class="letter__toggle" aria-controls="invite-card" aria-expanded="false">Open Invitation &amp; RSVP</button>
-      </div>
-
-      <a class="entrance__scroll" href="#countdown"><span>Continue</span></a>
-    </section>
+      </dialog>
 
     <!-- Countdown -->
     <section class="countdown" id="countdown" aria-labelledby="countdown-title">
@@ -317,7 +281,7 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
     <section class="schedule" id="schedule" aria-labelledby="schedule-title">
       <div class="lace-card reveal">
         <h2 class="lace-card__title script" id="schedule-title">Wedding Weekend</h2>
-        <p class="lace-card__date">December 2027 · Hanoi, Vietnam</p>
+        <p class="lace-card__date">18 &amp; 19 December 2027 · Hanoi, Vietnam</p>
         <p class="lace-card__intro">Exact times, venues, and dress code will be shared with your formal invitation.</p>
 
         <ol class="weekend-list">
@@ -355,7 +319,7 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
           </li>
         </ol>
 
-        <p class="lace-card__cal-label">Save to Calendar</p>
+        <p class="lace-card__cal-label">Save the wedding day to your calendar</p>
         <div class="lace-card__cal">
           <a class="pill" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Quang%20%26%20Minh%20Anh%27s%20Wedding&amp;dates=20271219/20271220&amp;location=Hanoi%2C%20Vietnam&amp;details=Wedding%20celebration%20in%20Hanoi%2C%20Vietnam." target="_blank" rel="noopener">Google Calendar</a>
           <a class="pill" href="assets/quang-minh-anh-wedding.ics" download>Apple / Outlook (.ics)</a>
@@ -373,7 +337,7 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
       <article class="postcard reveal">
         <div class="postcard__left">
           <h2 class="postcard__title script" id="travel-title">Travel &amp; Stay</h2>
-          <p class="postcard__lead">Practical tips for travelling to Hanoi with ease.</p>
+          <p class="postcard__lead">For years, a plane ticket meant a few days together. This time you’re the ones flying to see us. Here’s how to make the journey home to Hanoi a little easier.</p>
         </div>
         <div class="postcard__right">
           <div class="postcard__stamp" aria-hidden="true">
@@ -382,7 +346,7 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
           </div>
           <dl class="postcard__lines">
             <div><dt>Flying in</dt><dd>Book flights into Noi Bai International Airport (HAN), roughly 45 minutes by car from the Old Quarter.</dd></div>
-            <div><dt>Where to stay</dt><dd>Hoan Kiem Lake &amp; the Old Quarter put cafés and landmarks within walking distance; West Lake offers a calmer lakeside stay. Hotel suggestions will be shared closer to the date.</dd></div>
+            <div><dt>Where to stay</dt><dd>If it’s your first visit, stay near Hoan Kiem Lake for a morning walk and breakfast on foot. For quieter evenings, look around West Lake. Neither is a confirmed wedding hotel.</dd></div>
             <div><dt>December weather</dt><dd>Crisp and dry, around 15–20°C (59–68°F). Pack breathable layers for daytime walking and a warm coat for the evening.</dd></div>
           </dl>
         </div>
@@ -422,16 +386,14 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
 
     <!-- Things to Do in Hanoi -->
     <section class="explore" id="explore" aria-labelledby="explore-title">
-      <h2 class="section-title script" id="explore-title">Things to Do in Hanoi</h2>
+      <h2 class="section-title script" id="explore-title">A first morning in Hanoi</h2>
+      <p class="explore__note">Before Houston, Philadelphia, Seattle or New York, there was Hanoi, a math lesson and some very overdue tuition. If this is your first visit to the city where we met, these three stops make an easy morning walk.</p>
       <div class="explore__group reveal">
-        <h3 class="explore__heading">Places to See</h3>
+        <h3 class="explore__heading">One morning, on foot</h3>
         <ol class="explore__list">
-          <li><h4>Hoan Kiem Lake &amp; Ngoc Son Temple</h4><p>The heart of the city. Cross the crimson The Huc Bridge to the island temple; on weekend evenings the lakefront streets open to pedestrians.</p></li>
-          <li><h4>The Old Quarter</h4><p>Historic narrow lanes, each traditionally named after the craft or trade once sold along it.</p></li>
-          <li><h4>Temple of Literature</h4><p>Courtyards, pavilions, and the site of Vietnam’s first national university, founded in 1076.</p></li>
-          <li><h4>Hanoi Opera House</h4><p>Grand French-era landmark in the city center, completed in 1911.</p></li>
-          <li><h4>West Lake &amp; Tran Quoc Pagoda</h4><p>Golden sunset walks beside Hanoi’s oldest Buddhist pagoda.</p></li>
-          <li><h4>Vietnam Museum of Ethnology</h4><p>Architecture, textiles, and living stories from Vietnam’s 54 ethnic groups.</p></li>
+          <li><h4>Breakfast in the Old Quarter</h4><p>Start with a bowl of pho while the broth is steaming. Leave room for an egg coffee and give yourself permission to take the long way to the lake.</p></li>
+          <li><h4>The red bridge at Hoan Kiem Lake</h4><p>Walk along the water to The Huc Bridge. Cross to Ngoc Son Temple, or find a bench and watch the morning light move across the lake.</p></li>
+          <li><h4>A quiet finish at the Opera House</h4><p>From the southern end of the lake, stroll toward the Opera House and the wider streets of the French Quarter. If jet lag wins, a Grab back to your hotel is a perfectly good itinerary too.</p></li>
         </ol>
       </div>
       <div class="explore__group reveal">
@@ -461,7 +423,7 @@ FORM: Pinned by the couple's stationery, lace door, and palette references.
         <details><summary>Can I use Uber in Hanoi?</summary><p>Uber does not operate in Vietnam. Download <strong>Grab</strong> before you land and link a card for seamless cashless rides (or hail a teal <strong>Green SM</strong> electric taxi).</p></details>
         <details><summary>What should I wear?</summary><p>December evenings in Hanoi are crisp (15–20°C / 59–68°F), so plan on bringing a warm jacket or shawl.</p></details>
         <details><summary>What about wedding gifts?</summary><p>Having you travel to celebrate with us is truly the greatest gift. By local custom, guests who wish to give traditionally bring a wedding envelope to the banquet.</p></details>
-        <details><summary>How do I share my mailing address or RSVP?</summary><p>Open our <a href="#letter" class="js-open-letter-link">invitation envelope at the top of the page</a> anytime to submit or update your mailing address and response.</p></details>
+        <details><summary>Do you need my answer yet?</summary><p>Not yet. This is our save the date. <a href="#letter" class="js-open-letter-link">Share your mailing address</a> so we can send your paper invitation. We’ll ask about attendance then.</p></details>
       </div>
     </section>
 

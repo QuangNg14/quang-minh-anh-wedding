@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="98" viewBox="22 52 146 98" fill="none">
+  <title>Linked heart lockets for Anh and Quang</title>
+  <defs>
+    <path id="heart" d="M0-12 C-10-29-30-26-33-10 C-37 5-24 18 1 36 C22 18 35 4 32-11 C28-28 10-28 0-12Z"/>
+    <g id="charm" stroke="#560e28" stroke-linejoin="round">
+      <use href="#heart" fill="#faf6ee" stroke-width="2.1"/>
+      <use href="#heart" transform="scale(.88)" stroke-width=".95"/>
+      <ellipse cx="3" cy="-17.6" rx="2.8" ry="4.65" transform="rotate(19 3 -17.6)" stroke-width="1.7"/>
+    </g>
+  </defs>
+  <g stroke="#560e28" stroke-width="1.65" stroke-linecap="round" stroke-dasharray="2.2 2.4">
+    <path d="M92 54 Q90 60 94 66 Q83 83 63 90"/>
+    <path d="M106 54 Q98 60 95 66 Q105 73 117 71"/>
+  </g>
+  <circle cx="94.5" cy="66.5" r="2.9" stroke="#560e28" stroke-width="1.65"/>
+  <g transform="translate(63 111) rotate(-15)">
+    <use href="#charm"/>
+    <g fill="#772b40">
+      <path d="M-15 12 Q-11 13-8 9 L6-13 Q7-15 9-14 L8 8 Q8 13 12 11 Q14 10 15 8 Q15 15 9 15 Q4 15 4 10 L5-8 L-6 10 Q-10 17-15 15Z"/>
+      <path d="M-11 6 Q-5-.5 8 2 Q11 3 12 1 Q11 6 6 5 Q-5 3-11 6Z"/>
+    </g>
+  </g>
+  <g transform="translate(124 91) rotate(-28)">
+    <use href="#charm"/>
+    <path fill="#772b40" fill-rule="evenodd" d="M2-12 C11-15 16-9 14-1 C12 8 5 15-3 15 C-11 16-15 10-13 3 C-11-4-5-10 2-12Z M3-10 C-2-9-7-3-9 4 C-11 11-8 14-4 13 C2 12 8 5 10-2 C12-8 9-12 3-10Z"/>
+    <path fill="#772b40" d="M-4 9 Q0 5 4 9 L9 14 Q13 18 17 13 Q15 20 9 18 Q6 17 3 13 Q0 9-4 9Z"/>
+  </g>
+</svg>

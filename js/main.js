@@ -14,14 +14,12 @@ const main = $('#main');
 const doorBtn = $('.intro__door');
 let opening = false;
 let openTimer;
-let autoLetterTimer;
 
 function showIntro() {
   window.clearTimeout(openTimer);
-  window.clearTimeout(autoLetterTimer);
   if (menu.open) menu.close();
+  if (letter.open) letter.close();
   closeMusicDrawer();
-  setEnvelopeOpen(false);
   root.classList.remove('intro-done', 'is-revealed');
   root.classList.add('intro-active');
   intro.classList.remove('is-opening');
@@ -40,13 +38,6 @@ function finishIntro() {
   intro.classList.remove('is-returning');
   main.inert = false;
   topbar.inert = false;
-}
-
-function scheduleAutoOpen(delayMs) {
-  window.clearTimeout(autoLetterTimer);
-  autoLetterTimer = window.setTimeout(() => {
-    if (envelope.dataset.open !== 'true') setEnvelopeOpen(true);
-  }, delayMs);
 }
 
 // Smallest zoom placing every viewport corner inside the arched doorway of frame.webp (720x1040).
@@ -84,7 +75,6 @@ function openDoors({ immediate = false } = {}) {
     window.clearTimeout(openTimer);
     finishIntro();
     main.focus({ preventScroll: true });
-    scheduleAutoOpen(reduceMotion.matches ? 50 : 250);
     return;
   }
   startLocalMusicIfConfigured();
@@ -95,8 +85,7 @@ function openDoors({ immediate = false } = {}) {
   openTimer = window.setTimeout(() => {
     finishIntro();
     main.focus({ preventScroll: true });
-    scheduleAutoOpen(reduceMotion.matches ? 80 : 650);
-  }, reduceMotion.matches ? 650 : 3200);
+  }, reduceMotion.matches ? 450 : 2650);
 }
 
 intro.addEventListener('click', () => openDoors());
@@ -196,128 +185,76 @@ for (const link of $$('a', menu)) link.addEventListener('click', () => menu.clos
 
 /* ---------------------------------------------------------------- toggleable olive / rose-red letter */
 
-const letter = $('#letter');
+const letter = $('#address-dialog');
 const envelope = $('.envelope', letter);
-const pocket = $('.envelope__pocket', letter);
 const letterSheet = $('#invite-card');
-const rsvpCard = $('.rsvp-card', letter);
-const letterToggle = $('.letter__toggle', letter);
 const letterControls = $$('[aria-controls="invite-card"]', letter);
-let envelopeScrollRaf = 0;
+let unsealTimer;
+let returnFocus;
 
-// Keep the envelope pocket anchored in view while the card rises out of it so the
-// guest visibly watches the invitation emerge from inside rather than pushing the pocket off-screen.
-function followRisingCard() {
-  window.cancelAnimationFrame(envelopeScrollRaf);
-  if (reduceMotion.matches) return;
-  const targetPocketBottom = Math.min(window.innerHeight - 56, pocket.getBoundingClientRect().bottom + 240);
-  const start = performance.now();
-  let stopped = false;
-  const cancel = () => { stopped = true; window.cancelAnimationFrame(envelopeScrollRaf); };
-  window.addEventListener('wheel', cancel, { once: true, passive: true });
-  window.addEventListener('touchstart', cancel, { once: true, passive: true });
-  function step(now) {
-    if (stopped || envelope.dataset.open !== 'true') return;
-    const pRect = pocket.getBoundingClientRect();
-    const cRect = rsvpCard.getBoundingClientRect();
-    // Follow the pocket downward until either it reaches the anchor or the card's top nears the topbar.
-    const desiredShift = pRect.bottom - targetPocketBottom;
-    const maxShift = Math.max(0, cRect.top - 72);
-    const shift = Math.min(desiredShift, maxShift);
-    if (shift > 1) window.scrollBy(0, shift);
-    if (now - start < 1100) envelopeScrollRaf = requestAnimationFrame(step);
-  }
-  envelopeScrollRaf = requestAnimationFrame(step);
-}
-
-function setEnvelopeOpen(open, { focus = false } = {}) {
-  window.clearTimeout(autoLetterTimer);
-  window.cancelAnimationFrame(envelopeScrollRaf);
+function setEnvelopeOpen(open) {
+  clearTimeout(unsealTimer);
   envelope.dataset.open = String(open);
-  letter.dataset.open = String(open);
   letterSheet.setAttribute('aria-hidden', String(!open));
   letterSheet.inert = !open;
   for (const el of letterControls) el.setAttribute('aria-expanded', String(open));
-  letterToggle.textContent = open ? 'Close Envelope' : 'Open Invitation & RSVP';
-  if (open) followRisingCard();
-  if (focus) {
-    window.setTimeout(() => {
-      if (open) rsvpCard.focus({ preventScroll: true });
-      else $('.seal', letter).focus();
-    }, reduceMotion.matches ? 50 : 600);
-  }
 }
 
-function toggleEnvelope() {
-  setEnvelopeOpen(envelope.dataset.open !== 'true', { focus: true });
+function presentLetter(trigger) {
+  if (letter.open) return;
+  returnFocus = menu.contains(trigger) ? menuBtn : trigger;
+  if (menu.open) menu.close();
+  closeMusicDrawer();
+  letter.showModal();
+  letter.scrollTop = 0;
+  unsealTimer = setTimeout(() => setEnvelopeOpen(true), reduceMotion.matches ? 0 : 950);
 }
 
-$('.seal', letter).addEventListener('click', () => setEnvelopeOpen(true, { focus: true }));
-$('.envelope__flap', letter).addEventListener('click', toggleEnvelope);
-letterToggle.addEventListener('click', toggleEnvelope);
+$('.seal', letter).addEventListener('click', () => {
+  setEnvelopeOpen(true);
+  $('.rsvp-card', letter).focus({ preventScroll: true });
+});
+$('.envelope__flap', letter).addEventListener('click', () => setEnvelopeOpen(envelope.dataset.open !== 'true'));
+$('.letter__dismiss', letter).addEventListener('click', () => letter.close());
+letter.addEventListener('click', e => { if (e.target === letter) letter.close(); });
+letter.addEventListener('close', () => {
+  setEnvelopeOpen(false);
+  if (!root.classList.contains('intro-active')) returnFocus?.focus({ preventScroll: true });
+});
 for (const link of $$('.js-open-letter-link')) {
-  link.addEventListener('click', () => setEnvelopeOpen(true));
+  link.addEventListener('click', e => { e.preventDefault(); presentLetter(link); });
 }
 
-// Start with hidden letter inert so keyboard Tab doesn't enter closed form fields.
-letterSheet.setAttribute('aria-hidden', 'true');
-letterSheet.inert = true;
+setEnvelopeOpen(false);
 
-/* ---------------------------------------------------------------- RSVP & mailing address form */
+/* ---------------------------------------------------------------- mailing addresses */
 
 const rsvpForm = $('#rsvp-form');
 const rsvpError = $('.rsvp-error', rsvpForm);
 const rsvpDone = $('#rsvp-done');
 const rsvpHeading = $('[data-rsvp-heading]', rsvpDone);
 const rsvpSummary = $('[data-rsvp-summary]', rsvpDone);
-const RSVP_STORAGE_KEY = 'minh_anh_quang_rsvp_v2';
-
-function showRsvpConfirmation(data, { focus = false } = {}) {
-  rsvpForm.hidden = true;
-  rsvpDone.hidden = false;
-  if (!RSVP_ENDPOINT) {
-    rsvpHeading.textContent = `Saved on this device, ${data.name}`;
-    rsvpSummary.textContent = `Preview mode: live address collection isn’t connected yet. Your entry (${data.address}) is saved locally here until submissions go live.`;
-  } else if (data.attending === 'no') {
-    rsvpHeading.textContent = `We’ll miss you, ${data.name}`;
-    rsvpSummary.textContent = `Thank you for sharing your address (${data.address}). We’ll still make sure a keepsake invitation finds its way to you.`;
-  } else {
-    rsvpHeading.textContent = `Thank you, ${data.name}!`;
-    rsvpSummary.textContent = `We’ve received your mailing address (${data.address}) so your formal invitation finds its way to you${data.attending === 'yes' ? ' — we can’t wait to celebrate in Hanoi!' : '.'}`;
-  }
-  if (focus) {
-    rsvpDone.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
-    rsvpHeading.focus({ preventScroll: true });
-  }
+const submitBtn = $('.rsvp-submit', rsvpForm);
+const copyBtn = $('.address-copy', rsvpForm);
+const help = $('#address-help');
+// Retire the old local-only preview without reading or transmitting its guest data.
+try { localStorage.removeItem('minh_anh_quang_rsvp_v2'); } catch (error) {
+  if (error.name !== 'SecurityError') throw error;
 }
-
-function loadSavedRsvp() {
-  try {
-    const raw = localStorage.getItem(RSVP_STORAGE_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (!saved?.name || !saved?.address) return;
-    rsvpForm.elements.name.value = saved.name;
-    rsvpForm.elements.address.value = saved.address;
-    if (saved.details) rsvpForm.elements.details.value = saved.details;
-    if (saved.attending) {
-      const radio = $(`input[name="attending"][value="${saved.attending}"]`, rsvpForm);
-      if (radio) radio.checked = true;
-    }
-    showRsvpConfirmation(saved);
-  } catch {}
-}
+const submitLabel = RSVP_ENDPOINT ? 'Send mailing address' : navigator.share ? 'Share in a private message' : 'Copy address for a message';
+submitBtn.textContent = submitLabel;
+copyBtn.hidden = Boolean(RSVP_ENDPOINT || !navigator.share || !navigator.clipboard?.writeText);
+help.textContent = RSVP_ENDPOINT ? 'We’ll use this only to mail your invitation.' :
+  'Please send this to Quang or Minh Anh in your usual private chat. This page does not collect it.';
 
 rsvpForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   rsvpError.hidden = true;
   const name = rsvpForm.elements.name.value.trim();
   const address = rsvpForm.elements.address.value.trim();
-  const details = rsvpForm.elements.details.value.trim();
-  const attending = rsvpForm.elements.attending.value || '';
 
   if (!name) {
-    rsvpError.textContent = 'Please list the names the invitation should arrive to.';
+    rsvpError.textContent = 'Please enter the name or names for your envelope.';
     rsvpError.hidden = false;
     rsvpForm.elements.name.focus();
     return;
@@ -329,50 +266,46 @@ rsvpForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  const payload = {
-    name,
-    address,
-    details,
-    attending,
-    submittedAt: new Date().toISOString(),
-  };
-
-  const submitBtn = $('.rsvp-submit', rsvpForm);
-  if (RSVP_ENDPOINT) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Sending...';
-    try {
-      // FormData avoids CORS preflight so both Formspree and Google Apps Script accept it.
-      const body = new FormData();
-      for (const [k, v] of Object.entries(payload)) body.append(k, v);
-      const res = await fetch(RSVP_ENDPOINT, {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    } catch {
-      rsvpError.textContent = 'Could not send your details right now. Please try again in a moment.';
-      rsvpError.hidden = false;
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Send RSVP';
+  submitBtn.disabled = true;
+  try {
+    if (!RSVP_ENDPOINT) {
+      const text = `Our mailing address for your wedding invitation:\n${name}\n${address}`;
+      if (navigator.share && e.submitter !== copyBtn) {
+        await navigator.share({ text });
+        help.textContent = 'If you sent the message to either of us, you’re all set. Nothing is stored on this page.';
+      } else {
+        await navigator.clipboard.writeText(text);
+        help.textContent = 'Copied, not sent. Paste the address into your private chat with Quang or Minh Anh and press Send.';
+      }
       return;
     }
+    submitBtn.textContent = 'Sending…';
+    const body = new FormData();
+    body.set('name', name);
+    body.set('address', address);
+    const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body });
+    if (!res.ok || (await res.json()).ok !== true) throw new Error('Unconfirmed submission');
+    rsvpForm.reset();
+    rsvpForm.hidden = true;
+    rsvpDone.hidden = false;
+    rsvpSummary.textContent = 'We received your mailing address. Look out for a paper invitation from us.';
+    rsvpHeading.focus();
+  } catch (error) {
+    if (!RSVP_ENDPOINT && error.name === 'AbortError') {
+      help.textContent = copyBtn.hidden ? 'Nothing was sent. You can try sharing again.' :
+        'Nothing was sent. Try sharing again, or copy your address for a message.';
+      return;
+    }
+    rsvpError.textContent = RSVP_ENDPOINT ? 'We couldn’t confirm delivery. Try again, or message either of us privately.' :
+      'Please copy your name and address from the fields and send them to either of us in a private message.';
+    rsvpError.hidden = false;
+  } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Send RSVP';
+    submitBtn.textContent = submitLabel;
   }
-
-  try { localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify(payload)); } catch {}
-  showRsvpConfirmation(payload, { focus: true });
 });
 
-$('.rsvp-done__edit', rsvpDone).addEventListener('click', () => {
-  rsvpDone.hidden = true;
-  rsvpForm.hidden = false;
-  rsvpForm.elements.name.focus();
-});
-
-loadSavedRsvp();
+$('.rsvp-done__edit', rsvpDone).addEventListener('click', () => letter.close());
 
 /* ---------------------------------------------------------------- countdown */
 
@@ -450,7 +383,7 @@ updateScroll();
 if (root.classList.contains('intro-done')) {
   main.inert = false;
   topbar.inert = false;
-  if (location.hash === '#letter') setEnvelopeOpen(true);
+  if (location.hash === '#letter') presentLetter($('.address-link'));
 } else {
   root.classList.add('intro-active');
   main.inert = true;

@@ -376,36 +376,51 @@ def berry_sprig(svg, rng, x, y, ang, length):
     return "".join(out)
 
 
-def arch_rose_cluster(svg, rng, mirror):
-    """Lush romantic garden-rose corner cascading over the upper arch of the lace doors."""
-    W = svg.w
-    mx = (lambda x: W - x) if mirror else (lambda x: x)
-    ma = (lambda a: -a) if mirror else (lambda a: a)
-    out = []
-    # Olive & sage foliage bed
-    for x, y, a, L in [
-        (110, 118, -2.2, 110), (132, 108, -1.1, 105), (96, 134, -2.7, 98),
-        (158, 96, 0.5, 92), (76, 174, 2.7, 96), (62, 240, 2.9, 86),
-    ]:
-        out.append(eucalyptus_branch(svg, rng, mx(x), y, ma(a), L, pairs=4))
-    for x, y, a, L, w in [
-        (112, 126, -1.7, 68, 17), (144, 102, -0.4, 62, 15), (92, 156, -2.5, 64, 16),
-        (78, 212, 2.6, 58, 14), (174, 92, 1.2, 54, 13), (62, 290, 2.9, 52, 13),
-    ]:
-        out.append(leaf(svg, rng, mx(x), y, ma(a), L, w))
-    out.append(berry_sprig(svg, rng, mx(152), 96, ma(0.85), 54))
-    out.append(berry_sprig(svg, rng, mx(64), 258, ma(2.6), 56))
-    # Rosebuds peeking out
-    out.append(rosebud(svg, rng, mx(196), 88, ma(1.15), 22, "burgundy"))
-    out.append(rosebud(svg, rng, mx(48), 312, ma(2.85), 21, "blush"))
-    # Layered roses: blush + ivory behind, hero deep burgundy roses in front
-    out.append(garden_rose(svg, rng, mx(162), 94, 42, "ivory", ma(0.3)))
-    out.append(garden_rose(svg, rng, mx(68), 216, 36, "blush", ma(-0.4)))
-    out.append(garden_rose(svg, rng, mx(112), 160, 44, "blush", ma(0.7)))
-    out.append(garden_rose(svg, rng, mx(88), 112, 52, "burgundy", ma(-0.2)))
-    out.append(garden_rose(svg, rng, mx(134), 124, 34, "wine", ma(1.1)))
-    out.append(garden_rose(svg, rng, mx(56), 270, 28, "wine", ma(0.5)))
-    return "".join(out)
+def arch_lily_cluster(svg: Svg, rng: random.Random, mirror: bool) -> str:
+    """A pair of rolled calla spathes and two open, recurved trumpet lilies."""
+    cup = svg.linear([(0, "#ac5866", 1), (.27, "#73283d", 1), (.73, "#4e172b", 1), (1, "#9d4056", 1)], 0, 0, 1, .6)
+    fold = svg.linear([(0, "#bd7580", 1), (.22, "#983b57", 1), (.63, "#701d38", 1), (1, "#4c1c30", 1)], 0, .1, .9, .8)
+    calla = f'''
+        <path d="M1 1 C-5 -3 -9 -12 -12 -23 C-15 -32 -23 -40 -21 -42
+                 C-18 -47 -8 -44 1 -47 C11 -50 16 -61 19 -62 C16 -52 23 -43 19 -31
+                 C16 -21 9 -12 7 -4 Q5 1 1 1Z" fill="{cup}" stroke="#68253d" stroke-width=".8"/>
+        <path d="M-20 -42 C-13 -44 -7 -41 0 -43 C8 -45 15 -52 18 -59
+                 C15 -47 16 -38 11 -31 C5 -21 -6 -19 -12 -28Z" fill="#391924" opacity=".8"/>
+        <path d="M-1 -24 Q-4 -46 -1 -48 Q2 -49 3 -44 L4 -25Z" fill="#c59a60"/>
+        <path d="M-1 -44 Q0 -46 1 -44" stroke="#f1d6a5" fill="none" stroke-width="1.5"/>
+        <path d="M-21 -42 C-13 -30 -5 -29 3 -30 C12 -31 17 -38 18 -43
+                 C19 -32 10 -24 7 -15 Q4 -7 5 0 C-4 0 -9 -12 -13 -24 Q-15 -33 -21 -42Z" fill="{fold}"/>
+        <path d="M-21 -42 C-13 -31 -5 -28 3 -30 Q15 -31 18 -43 M1 -47 Q13 -52 19 -62"
+              fill="none" stroke="#dfabb0" stroke-width="1.05" stroke-linecap="round" opacity=".85"/>
+        <path d="M-11 -28 Q-6 -23 -4 -13 M13 -31 Q6 -24 3 -13" fill="none" stroke="#ce7b8b" opacity=".48"/>
+    '''
+    petal = svg.radial([(0, "#b77583", 1), (.32, "#ddaab1", 1), (.69, "#f5dedb", 1), (1, "#fff5e5", 1)], .5, .82, .76)
+    # Each tepal has its own silhouette, from the foreshortened side lips to the long lower tongue.
+    lily = []
+    for angle, sx, sy, curl in [(134, .85, .75, 4), (-103, 1, .88, 8), (11, .83, 1, 9),
+                                 (71, .86, 1.03, 6), (-46, 1.03, .95, 4), (175, .91, 1.13, 9)]:
+        lily.append(f'''<g transform="rotate({angle}) scale({sx} {sy})">
+            <path d="M0 2 C-2 -6 -12 -15 -10 -24 Q-10 -31 {-curl} -36
+                     Q-7 -32 -1 -29 C11 -23 10 -12 4 -4Z" fill="{petal}" stroke="#c49f99" stroke-width=".75"/>
+            <path d="M1 -1 Q4 -16 -4 -27 M-1 -4 Q-4 -14 -7 -18" fill="none" stroke="#bd8591" opacity=".58" stroke-width=".85"/>
+            <path d="M-9 -28 Q-8 -32 {-curl} -36 Q-5 -30 -1 -29" fill="#f3e5d7"/>
+        </g>''')
+    for x, y in [(-7, -9), (-1, -12), (4, -10), (8, -5), (-6, -3)]:
+        lily.append(f'<path d="M1 2 Q{x / 2} -2 {x} {y}" fill="none" stroke="#9b7751" stroke-width=".9"/>'
+                    f'<ellipse cx="{x}" cy="{y}" rx="1.2" ry="2.1" fill="#80553c" transform="rotate(-34 {x} {y})"/>')
+    sprigs = ['<path d="M41 204 Q61 167 79 135 T136 76 M57 177 Q86 116 93 79 M72 146 Q72 116 54 100" '
+              'fill="none" stroke="#7b8058" stroke-width="2.3" stroke-linecap="round"/>']
+    for x, y, a, length, width in [(77, 134, -.76, 63, 8), (79, 132, .45, 70, 7), (94, 111, 1.06, 49, 7),
+                                    (71, 151, -1.28, 44, 8), (59, 172, -2.83, 43, 6), (64, 158, 2.82, 50, 5)]:
+        sprigs.append(leaf(svg, rng, x, y, a, length, width, ("#798254", "#a9af79", "#586344")))
+    sprigs.extend([
+        f'<g transform="translate(93 105) rotate(16) scale(.71)">{calla}</g>',
+        f'<g transform="translate(73 128) rotate(-23) scale(.89)">{calla}</g>',
+        f'<g transform="translate(116 107) rotate(64) scale(.59 .49)">{"".join(lily)}</g>',
+        f'<g transform="translate(72 151) rotate(-20) scale(.82 .75)">{"".join(lily)}</g>',
+    ])
+    transform = f'translate({svg.w} 0) scale(-1 1) rotate(3 76 129)' if mirror else 'rotate(-2 76 129)'
+    return f'<g transform="{transform}">{"".join(sprigs)}</g>'
 
 
 def sprig(svg, rng, x, y, length, horizontal):
@@ -622,7 +637,7 @@ def door_leaf(mirror, seed):
 
 
 def frame():
-    """Ivory architectural frame with subtle trellis spandrels and burgundy/blush garden rose corners."""
+    """Ivory architectural frame with trellis spandrels and small calla and trumpet lily corsages."""
     rng = random.Random(11)
     svg = Svg(FW, FH)
     inset = 5
@@ -663,8 +678,8 @@ def frame():
         svg.add(sprig(svg, rng, FW - 26, y + 28, 112, False))
 
     svg.grain(520, f"{outer} {hole_path}", 0.72, fmt="png", evenodd=True)
-    svg.add(arch_rose_cluster(svg, rng, False))
-    svg.add(arch_rose_cluster(svg, rng, True))
+    svg.add(arch_lily_cluster(svg, rng, False))
+    svg.add(arch_lily_cluster(svg, rng, True))
     svg.raster("frame.webp", 1.65, quality=85)
 
 

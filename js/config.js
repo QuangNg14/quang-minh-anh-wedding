@@ -4,9 +4,8 @@
 export const WEDDING_START = '2027-12-19T00:00:00+07:00';
 export const VENUE_UTC_OFFSET_MINUTES = 7 * 60;
 
-// Optional: paste a Formspree or Google Apps Script Web App URL here to collect
-// live guest addresses & RSVPs (submitted as FormData to avoid CORS preflight).
-// When blank, submissions save only in the guest's browser as a local preview.
+// Couple-owned HTTPS form receiver; see README for the acknowledgement contract.
+// Without a receiver, guests share the address in a private message themselves.
 export const RSVP_ENDPOINT = '';
 
 // Optional: path to a licensed local audio file (e.g. 'assets/audio/cant-help-falling-in-love.mp3').
