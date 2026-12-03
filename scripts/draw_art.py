@@ -867,27 +867,18 @@ def lace_edge(svg, rng, a, b, color, outward, d_sc=22):
 
 
 def rose_red_botanical_liner(svg, rng, W, H, clip_d):
-    """Deep rose-red painterly peony and rose botanical liner."""
+    """Deep burgundy paper with tonal foliage."""
     bg = svg.linear([(0, "#671230", 1), (0.55, "#510a23", 1), (1, "#3c0618", 1)], 0, 0, 0.4, 1)
     cid = svg.clip(clip_d)
     svg.add(f'<g clip-path="{cid}">')
     svg.add(f'<rect width="{W}" height="{H}" fill="{bg}"/>')
-    # Tonal rose-red foliage & lush garden peonies across the liner
+    # Blind-embossed foliage, without flowers.
     for x, y, a, L in [
         (120, H * 0.85, -0.6, 170), (W - 110, H * 0.82, 0.55, 165),
         (W * 0.45, H * 0.95, 0.15, 150), (W * 0.72, H * 0.55, -0.9, 130),
         (W * 0.28, H * 0.48, 0.85, 130),
     ]:
         svg.add(eucalyptus_branch(svg, rng, x, y, a, L, pairs=4, colors=("#6a1533", "#8b2749", "#3c0618")))
-    for cx, cy, sz, rot in [
-        (W * 0.50, H * 0.36, 98, 0.2),
-        (W * 0.22, H * 0.68, 86, -0.5),
-        (W * 0.78, H * 0.70, 90, 0.7),
-        (W * 0.34, H * 0.16, 62, 1.1),
-        (W * 0.68, H * 0.18, 66, -0.9),
-        (W * 0.52, H * 0.84, 72, 0.4),
-    ]:
-        svg.add(garden_rose(svg, rng, cx, cy, sz, "rose_tonal", rot))
     # Soft dark velvet vignette at the bottom crease
     vig = svg.linear([(0, "#24020d", 0), (0.7, "#24020d", 0.15), (1, "#1e020a", 0.52)], 0, 0, 0, 1)
     svg.add(f'<rect width="{W}" height="{H}" fill="{vig}"/>')
@@ -927,7 +918,7 @@ def envelope():
     flap.grain(420, poly(tri), fmt="png")
     flap.raster("envelope-flap-front.webp", 1.5, quality=86)
 
-    # 3. Inner flap liner: deep rose-red botanical peonies (drawn base-at-bottom so
+    # 3. Inner flap liner: deep burgundy foliage (drawn base-at-bottom so
     # double rotateX(180deg) places the base flush on the top hinge and the tip pointing UP).
     H_flap = tip + 40
     liner = Svg(W, H_flap)

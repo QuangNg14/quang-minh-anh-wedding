@@ -20,14 +20,14 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 
 ## Capabilities and Constraints
 - Countdown to December 19, 2027 in Hanoi time (UTC+7), without a technical midnight disclaimer note.
-- Address-only letter, presented by request. A configured private receiver confirms delivery; otherwise guests send their details directly in a private chat. Addresses are not persisted in the browser.
+- Invitation-details letter, presented by request. A private receiver saves names, mailing address and optional international contact; the section menu follows a confirmed save. With no receiver, guests can instead message either partner. Details are not persisted in the browser.
 - Vinyl music player featuring Elvis Presley's *"Can't Help Falling in Love"* via Spotify's official embed (no copyrighted audio stored in the repository) plus an optional `MUSIC_SRC` local audio hook.
 - Exact venue, times, dress code, and hotel recommendations remain to be announced and are never fabricated.
 
 ## Brand Commitments
 - Names: **Quang & Minh Anh** across the site, with **A & Q** (**AQ** on circular seals) inside the envelope and monograms.
 - Palette: olive-moss green, deep rose-red / burgundy, dusty blush pink, antique champagne gold, and seamless ivory cotton paper.
-- Botanical motifs: olive filigree doors, antique brass doorknobs, burgundy callas and pale trumpet lilies; garden roses remain on the envelope stationery.
+- Botanical motifs: olive filigree doors, antique brass doorknobs, burgundy callas and pale trumpet lilies. The envelope uses foliage and the paired lockets, with no roses.
 - Curated couple photography (not a photo album); zero private material or third-party photos committed.
 
 ## Evidence on Hand

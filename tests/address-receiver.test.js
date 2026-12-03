@@ -16,10 +16,11 @@ function post(parameter, appendRow) {
 
 test('acknowledges a row with literal guest text and the full multiline address', () => {
   let written;
-  const result = post({ name: '=2+2', address: ' 12 Example St\nSample City\nCountry ' }, row => { written = row; });
+  const result = post({ name: '=2+2', address: ' 12 Example St\nSample City\nCountry ', contact: '=contact' }, row => { written = row; });
   assert.equal(result.ok, true);
   assert.equal(written[1], "'=2+2");
   assert.equal(written[2], "'12 Example St\nSample City\nCountry");
+  assert.equal(written[3], "'=contact");
 });
 
 test('never acknowledges missing fields or a failed write as received', () => {

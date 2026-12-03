@@ -4,7 +4,7 @@
 export const WEDDING_START = '2027-12-19T00:00:00+07:00';
 export const VENUE_UTC_OFFSET_MINUTES = 7 * 60;
 
-// Couple-owned HTTPS form receiver; see README for the acknowledgement contract.
+// Couple-owned D1 Worker /invitations endpoint or private-sheet receiver.
 // Without a receiver, guests share the address in a private message themselves.
 export const RSVP_ENDPOINT = '';
 

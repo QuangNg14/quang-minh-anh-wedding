@@ -1,10 +1,12 @@
 import { getCountdown } from './countdown.js';
-import { WEDDING_START, VENUE_UTC_OFFSET_MINUTES, RSVP_ENDPOINT, MUSIC_SRC, SPOTIFY_EMBED_URL } from './config.js';
+import { WEDDING_START, VENUE_UTC_OFFSET_MINUTES, RSVP_ENDPOINT } from './config.js';
+import { initMusic } from './music.js';
 
 const root = document.documentElement;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (sel, scope = document) => scope.querySelector(sel);
 const $$ = (sel, scope = document) => [...scope.querySelectorAll(sel)];
+const music = initMusic();
 
 /* ---------------------------------------------------------------- lace doors */
 
@@ -19,7 +21,7 @@ function showIntro() {
   window.clearTimeout(openTimer);
   if (menu.open) menu.close();
   if (letter.open) letter.close();
-  closeMusicDrawer();
+  music.closeDrawer();
   root.classList.remove('intro-done', 'is-revealed');
   root.classList.add('intro-active');
   intro.classList.remove('is-opening');
@@ -73,19 +75,20 @@ function openDoors({ immediate = false } = {}) {
   intro.classList.remove('is-returning');
   if (immediate) {
     window.clearTimeout(openTimer);
+    root.classList.remove('is-revealed');
     finishIntro();
     main.focus({ preventScroll: true });
     return;
   }
-  startLocalMusicIfConfigured();
+  music.enter();
   const stage = $('.intro__stage', intro);
   stage.style.setProperty('--push', pushScale(stage));
   intro.classList.add('is-opening');
-  requestAnimationFrame(() => root.classList.add('is-revealed'));
+  root.classList.add('is-revealed');
   openTimer = window.setTimeout(() => {
     finishIntro();
     main.focus({ preventScroll: true });
-  }, reduceMotion.matches ? 450 : 2650);
+  }, reduceMotion.matches ? 450 : 4050);
 }
 
 intro.addEventListener('click', () => openDoors());
@@ -97,88 +100,28 @@ $('.doors-btn').addEventListener('click', showIntro);
 $('.menu__doors').addEventListener('click', showIntro);
 $('.footer__replay').addEventListener('click', showIntro);
 
-/* ---------------------------------------------------------------- vinyl music player */
-
-const musicBtn = $('.music-btn');
-const musicDrawer = $('#music-drawer');
-const spotifySlot = $('[data-spotify-slot]', musicDrawer);
-const localControls = $('.music-drawer__local', musicDrawer);
-const localToggle = $('.music-drawer__toggle', musicDrawer);
-const spotifyLink = $('.music-drawer__link', musicDrawer);
-let audio = null;
-let spotifyLoaded = false;
-
-if (MUSIC_SRC) {
-  audio = new Audio(MUSIC_SRC);
-  audio.loop = true;
-  audio.volume = 0.5;
-  localControls.hidden = false;
-  spotifySlot.hidden = true;
-  spotifyLink.hidden = true;
-  audio.addEventListener('play', () => setMusicPlayingUI(true));
-  audio.addEventListener('pause', () => setMusicPlayingUI(false));
-}
-
-function setMusicPlayingUI(playing) {
-  musicBtn.classList.toggle('is-playing', playing);
-  musicDrawer.classList.toggle('is-playing', playing);
-  localToggle.textContent = playing ? 'Pause' : 'Play';
-}
-
-function startLocalMusicIfConfigured() {
-  if (!audio || !audio.paused) return;
-  audio.play().catch(() => {});
-}
-
-function openMusicDrawer() {
-  if (!MUSIC_SRC && !spotifyLoaded) {
-    const iframe = document.createElement('iframe');
-    iframe.src = SPOTIFY_EMBED_URL;
-    iframe.title = "Can't Help Falling in Love by Elvis Presley on Spotify";
-    iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-    iframe.loading = 'lazy';
-    spotifySlot.append(iframe);
-    spotifyLoaded = true;
-  }
-  musicDrawer.hidden = false;
-  musicBtn.setAttribute('aria-expanded', 'true');
-  musicBtn.classList.add('is-open');
-}
-
-function closeMusicDrawer() {
-  musicDrawer.hidden = true;
-  musicBtn.setAttribute('aria-expanded', 'false');
-  musicBtn.classList.remove('is-open');
-}
-
-musicBtn.addEventListener('click', () => {
-  if (musicDrawer.hidden) openMusicDrawer();
-  else closeMusicDrawer();
-});
-$('.music-drawer__close').addEventListener('click', closeMusicDrawer);
-localToggle.addEventListener('click', () => {
-  if (!audio) return;
-  if (audio.paused) audio.play().catch(() => {});
-  else audio.pause();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !musicDrawer.hidden) closeMusicDrawer();
-});
-
 /* ---------------------------------------------------------------- menu dialog */
 
 const menu = $('#menu');
 const menuBtn = $('.menu-btn');
 
-menuBtn.addEventListener('click', () => {
-  closeMusicDrawer();
+function openMenu(saved = false) {
+  music.closeDrawer();
+  const receipt = $('.menu__receipt', menu);
+  receipt.hidden = !saved;
+  menu.querySelector('.js-open-letter-link').closest('li').hidden = saved;
   menu.showModal();
   menuBtn.setAttribute('aria-expanded', 'true');
   root.classList.add('menu-open');
-});
+  if (saved) receipt.focus();
+}
+menuBtn.addEventListener('click', () => openMenu());
 menu.addEventListener('close', () => {
   menuBtn.setAttribute('aria-expanded', 'false');
   root.classList.remove('menu-open');
+  if (!letter.open && !root.classList.contains('intro-active') && document.activeElement === document.body) {
+    menuBtn.focus({ preventScroll: true });
+  }
 });
 $('.menu__close').addEventListener('click', () => menu.close());
 for (const link of $$('a', menu)) link.addEventListener('click', () => menu.close());
@@ -204,10 +147,10 @@ function presentLetter(trigger) {
   if (letter.open) return;
   returnFocus = menu.contains(trigger) ? menuBtn : trigger;
   if (menu.open) menu.close();
-  closeMusicDrawer();
+  music.closeDrawer();
   letter.showModal();
   letter.scrollTop = 0;
-  unsealTimer = setTimeout(() => setEnvelopeOpen(true), reduceMotion.matches ? 0 : 950);
+  unsealTimer = setTimeout(() => setEnvelopeOpen(true), reduceMotion.matches ? 0 : 1350);
 }
 
 $('.seal', letter).addEventListener('click', () => {
@@ -219,7 +162,7 @@ $('.letter__dismiss', letter).addEventListener('click', () => letter.close());
 letter.addEventListener('click', e => { if (e.target === letter) letter.close(); });
 letter.addEventListener('close', () => {
   setEnvelopeOpen(false);
-  if (!root.classList.contains('intro-active')) returnFocus?.focus({ preventScroll: true });
+  if (!menu.open && !root.classList.contains('intro-active')) returnFocus?.focus({ preventScroll: true });
 });
 for (const link of $$('.js-open-letter-link')) {
   link.addEventListener('click', e => { e.preventDefault(); presentLetter(link); });
@@ -231,9 +174,6 @@ setEnvelopeOpen(false);
 
 const rsvpForm = $('#rsvp-form');
 const rsvpError = $('.rsvp-error', rsvpForm);
-const rsvpDone = $('#rsvp-done');
-const rsvpHeading = $('[data-rsvp-heading]', rsvpDone);
-const rsvpSummary = $('[data-rsvp-summary]', rsvpDone);
 const submitBtn = $('.rsvp-submit', rsvpForm);
 const copyBtn = $('.address-copy', rsvpForm);
 const help = $('#address-help');
@@ -241,17 +181,18 @@ const help = $('#address-help');
 try { localStorage.removeItem('minh_anh_quang_rsvp_v2'); } catch (error) {
   if (error.name !== 'SecurityError') throw error;
 }
-const submitLabel = RSVP_ENDPOINT ? 'Send mailing address' : navigator.share ? 'Share in a private message' : 'Copy address for a message';
-submitBtn.textContent = submitLabel;
+const submitLabel = submitBtn.textContent;
 copyBtn.hidden = Boolean(RSVP_ENDPOINT || !navigator.share || !navigator.clipboard?.writeText);
-help.textContent = RSVP_ENDPOINT ? 'We’ll use this only to mail your invitation.' :
-  'Please send this to Quang or Minh Anh in your usual private chat. This page does not collect it.';
+help.textContent = RSVP_ENDPOINT ? 'We’ll use these details only to send you your invitation.' :
+  (navigator.share ? 'Direct collection isn’t connected. This opens a private message for you to send to either of us.' :
+    'Direct collection isn’t connected. This copies your details so you can send them to either of us privately.');
 
 rsvpForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   rsvpError.hidden = true;
   const name = rsvpForm.elements.name.value.trim();
   const address = rsvpForm.elements.address.value.trim();
+  const contact = rsvpForm.elements.contact.value.trim();
 
   if (!name) {
     rsvpError.textContent = 'Please enter the name or names for your envelope.';
@@ -269,7 +210,7 @@ rsvpForm.addEventListener('submit', async (e) => {
   submitBtn.disabled = true;
   try {
     if (!RSVP_ENDPOINT) {
-      const text = `Our mailing address for your wedding invitation:\n${name}\n${address}`;
+      const text = `Our wedding invitation details:\n${name}\n${address}${contact ? `\nPreferred contact: ${contact}` : ''}`;
       if (navigator.share && e.submitter !== copyBtn) {
         await navigator.share({ text });
         help.textContent = 'If you sent the message to either of us, you’re all set. Nothing is stored on this page.';
@@ -283,13 +224,13 @@ rsvpForm.addEventListener('submit', async (e) => {
     const body = new FormData();
     body.set('name', name);
     body.set('address', address);
-    const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body });
+    if (contact) body.set('contact', contact);
+    const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body, signal: AbortSignal.timeout(15000) });
     if (!res.ok || (await res.json()).ok !== true) throw new Error('Unconfirmed submission');
     rsvpForm.reset();
-    rsvpForm.hidden = true;
-    rsvpDone.hidden = false;
-    rsvpSummary.textContent = 'We received your mailing address. Look out for a paper invitation from us.';
-    rsvpHeading.focus();
+    if (letter.open) letter.close();
+    if (root.classList.contains('intro-active')) openDoors({ immediate: true });
+    openMenu(true);
   } catch (error) {
     if (!RSVP_ENDPOINT && error.name === 'AbortError') {
       help.textContent = copyBtn.hidden ? 'Nothing was sent. You can try sharing again.' :
@@ -304,8 +245,6 @@ rsvpForm.addEventListener('submit', async (e) => {
     submitBtn.textContent = submitLabel;
   }
 });
-
-$('.rsvp-done__edit', rsvpDone).addEventListener('click', () => letter.close());
 
 /* ---------------------------------------------------------------- countdown */
 

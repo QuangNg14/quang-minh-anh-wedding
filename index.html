@@ -66,6 +66,7 @@
         <span class="vinyl-mini" aria-hidden="true"></span>
         <span>Music</span>
       </button>
+      <button type="button" class="topbar__pill sound-btn" aria-label="Turn music off"><span>Sound off</span></button>
       <button type="button" class="topbar__pill menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
     </div>
   </header>
@@ -92,7 +93,8 @@
   </aside>
 
   <dialog class="menu" id="menu" aria-label="Page sections">
-    <img class="menu__floral" src="assets/art/garland.webp" width="340" height="120" alt="" aria-hidden="true">
+    <img class="menu__lockets" src="assets/art/lockets.svg" width="146" height="98" alt="">
+    <p class="menu__receipt" hidden tabindex="-1">Thank you! We’ve saved your invitation details.</p>
     <nav>
       <ul class="menu__list">
         <li><a href="#letter" class="js-open-letter-link">Share your address</a></li>
@@ -119,6 +121,10 @@
         <span class="intro__leaf intro__leaf--right" aria-hidden="true"></span>
         <span class="intro__frame" aria-hidden="true"></span>
       </button>
+      <button type="button" class="intro__enter" aria-label="Save the date: open the doors">
+        Save the date
+        <svg width="26" height="14" viewBox="0 0 26 14" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 7h23m-6-5 6 5-6 5"/></svg>
+      </button>
     </div>
   </div>
 
@@ -133,8 +139,8 @@
         <p class="hero__names">Quang <span class="amp">&amp;</span> Minh Anh</p>
         <p class="hero__meta"><time datetime="2027-12-18">18</time> &amp; <time datetime="2027-12-19">19 December 2027</time></p>
         <p class="hero__place">Hanoi, Vietnam</p>
-        <p class="hero__note">The city where our story began.</p>
       </div>
+      <p class="hero__note">The city where our love began.</p>
 
       <div class="entrance__response" id="letter">
         <p>Formal invitation to follow</p>
@@ -146,13 +152,10 @@
       <dialog class="letter" id="address-dialog" aria-label="Share your mailing address">
         <button type="button" class="letter__dismiss" aria-label="Close address envelope" autofocus>&times;</button>
         <div class="envelope-stage">
-          <img class="envelope__bouquet envelope__bouquet--left" src="assets/art/bouquet.webp" width="322" height="322" alt="" aria-hidden="true">
-          <img class="envelope__bouquet envelope__bouquet--right" src="assets/art/bouquet.webp" width="322" height="322" alt="" aria-hidden="true">
-
           <div class="envelope" data-open="false">
             <div class="envelope__back" aria-hidden="true"></div>
 
-            <!-- Hinged 3D flap: olive-green lace cover outside, deep rose-red peony liner inside -->
+            <!-- The reverse of the olive flap reveals the burgundy lining. -->
             <button type="button" class="envelope__flap" aria-controls="invite-card" aria-expanded="false" aria-label="An invitation from Quang and Minh Anh — open or close envelope">
               <span class="envelope__flap-front" aria-hidden="true">
                 <span class="envelope__from">An invitation from</span>
@@ -164,31 +167,32 @@
             <div class="letter-sheet" id="invite-card">
               <div class="letter-sheet__inner">
                 <section class="rsvp-card" tabindex="-1" aria-labelledby="rsvp-title">
-                  <div class="rsvp-crest" aria-hidden="true"><span class="script">A &amp; Q</span></div>
-                  <h2 class="rsvp-card__title script" id="rsvp-title">A letter for you</h2>
-                  <p class="rsvp-card__sub">We’d love to send you a paper invitation. Whose names shall we write on the envelope, and where should it go?</p>
+                  <img class="rsvp-crest" src="assets/art/lockets.svg" width="146" height="98" alt="A and Q heart lockets">
+                  <h2 class="rsvp-card__title script" id="rsvp-title">Help us send you an invitation</h2>
+                  <p class="rsvp-card__sub">We’re so happy to have you be part of this special chapter in our lives, and we can’t wait to bring everyone together in Hanoi. As we get ready for the big day, we’d love to know where to send your formal wedding invitation. Please share the name(s) and mailing address you’d like us to use.</p>
 
                   <form class="rsvp-form" id="rsvp-form" method="post" novalidate>
                     <div class="field">
-                      <label for="rsvp-name">Name(s) on the envelope</label>
-                      <input id="rsvp-name" name="name" type="text" required autocomplete="name">
+                      <label for="rsvp-name">Whose name(s) should appear on your invitation?</label>
+                      <input id="rsvp-name" name="name" type="text" required autocomplete="name" maxlength="200" placeholder="Your name(s)">
                     </div>
 
                     <div class="field">
-                      <label for="rsvp-address">Full mailing address, including country</label>
-                      <textarea id="rsvp-address" name="address" rows="3" required autocomplete="street-address"></textarea>
+                      <label for="rsvp-address">Where should we send your invitation?</label>
+                      <textarea id="rsvp-address" name="address" rows="3" required autocomplete="street-address" maxlength="1500" placeholder="Street address, apartment/unit, city, state/province, postal code, country"></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="rsvp-contact">For our friends and family outside the United States and Vietnam: While we’ll do our best to send printed invitations internationally, if we’re unable to reach you by mail, what’s the best way to share your invitation with you?</label>
+                      <textarea id="rsvp-contact" name="contact" rows="3" maxlength="500" placeholder="Email, WhatsApp, phone, Facebook Messenger, or another preferred contact method (optional)"></textarea>
                     </div>
                     <p class="address-help" id="address-help" role="status"></p>
                     <p class="rsvp-error" role="alert" hidden></p>
-                    <button type="submit" class="rsvp-submit" aria-describedby="address-help">Share address</button>
+                    <button type="submit" class="rsvp-submit" aria-describedby="address-help">SHARE MY DETAILS</button>
                     <button type="submit" class="address-copy" hidden>Copy for a message instead</button>
                   </form>
 
-                  <div class="rsvp-done" id="rsvp-done" role="status" aria-live="polite" hidden>
-                    <p class="rsvp-done__heading script" tabindex="-1" data-rsvp-heading>Thank you!</p>
-                    <p class="rsvp-done__summary" data-rsvp-summary></p>
-                    <button type="button" class="rsvp-done__edit">Close envelope</button>
-                  </div>
+                  <p class="letter__postscript">No RSVP just yet! We’ll be in touch with the formal invitation and RSVP details in the coming months.</p>
+                  <p class="letter__signature">With love,<br><span class="script">Quang &amp; Minh Anh</span></p>
                 </section>
               </div>
             </div>
@@ -206,7 +210,7 @@
     <!-- Countdown -->
     <section class="countdown" id="countdown" aria-labelledby="countdown-title">
       <figure class="arch">
-        <img src="assets/photos/colonnade-600.webp" srcset="assets/photos/colonnade-600.webp 600w, assets/photos/colonnade-900.webp 900w" sizes="(min-width: 46rem) 18rem, 62vw" width="600" height="750" alt="Quang and Minh Anh walking hand in hand beneath a white arched colonnade" loading="lazy" decoding="async">
+        <img src="assets/photos/crosswalk-600.webp" srcset="assets/photos/crosswalk-600.webp 600w, assets/photos/crosswalk-900.webp 900w" sizes="(min-width: 46rem) 18rem, 62vw" width="600" height="900" alt="Quang and Minh Anh kissing on a crosswalk in their wedding clothes, with an ivy-covered building behind them" loading="lazy" decoding="async">
       </figure>
       <h2 class="countdown__title script" id="countdown-title">Our next chapter begins in</h2>
       <div class="countdown__clock" role="timer" aria-atomic="true">
