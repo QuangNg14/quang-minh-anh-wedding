@@ -58,7 +58,7 @@ function openDoors({ immediate = false } = {}) {
   openTimer = window.setTimeout(() => {
     finishIntro();
     main.focus({ preventScroll: true });
-  }, reduceMotion.matches ? 450 : 3200);
+  }, reduceMotion.matches ? 450 : 3050);
 }
 
 intro.addEventListener('click', () => openDoors());

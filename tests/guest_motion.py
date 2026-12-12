@@ -58,13 +58,69 @@ class GuestMotion(unittest.TestCase):
         self.assertLess(right_leaf["x"] + right_leaf["width"], 370)
         self.assertEqual(phone.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
 
-        # Short phone viewport (e.g. Safari/in-app browser toolbars): side doors stay masked and CTA stays visible.
+        # Short phone viewport (e.g. Safari/in-app browser toolbars): side doors stay masked into wall-bg and CTA stays visible.
         short_phone = self.page(375, 553)
-        frame_bg = short_phone.locator(".intro__frame").evaluate("e => getComputedStyle(e).backgroundImage")
-        self.assertIn("linear-gradient", frame_bg)
+        frame_mask = short_phone.locator(".intro__frame").evaluate(
+            "e => getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage"
+        )
+        self.assertIn("linear-gradient", frame_mask)
+        surround_clip = short_phone.locator(".intro__surround").evaluate("e => getComputedStyle(e).clipPath")
+        self.assertIn("evenodd", surround_clip)
         enter_box = short_phone.locator(".intro__enter").bounding_box()
         self.assertLessEqual(enter_box["y"] + enter_box["height"], 553)
         self.assertEqual(short_phone.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
+    def test_door_stays_put_while_fountain_zooms_smoothly_outward(self):
+        page = self.page(1440, 900)
+        read_scale = "e => new DOMMatrixReadOnly(getComputedStyle(e).transform).a"
+        s0 = page.locator(".entrance__art").evaluate(read_scale)
+        self.assertLess(s0, 1.0)
+        page.locator(".intro__door").click()
+        page.wait_for_timeout(900)
+        self.assertEqual(page.locator(".intro__stage").evaluate("e => getComputedStyle(e).transform"), "none")
+        s1 = page.locator(".entrance__art").evaluate(read_scale)
+        self.assertGreater(s1, s0)
+        page.wait_for_selector(".intro-done")
+        s2 = page.locator(".entrance__art").evaluate(read_scale)
+        self.assertGreater(s2, s1)
+        self.assertGreater(s2, 1.0)
+        # Ensure the scaled portrait covers the full entrance with zero edge gaps,
+        # "Save The Date" stays on one line, and the header stack clears the actual rendered fountain finial
+        # (y = 32.9% of the 1086x1448 artwork) on common phones and desktop.
+        covered = page.evaluate("""() => {
+            const e = document.querySelector('.entrance').getBoundingClientRect();
+            const a = document.querySelector('.entrance__art').getBoundingClientRect();
+            return a.left <= e.left + 1 && a.top <= e.top + 1 && a.right >= e.right - 1 && a.bottom >= e.bottom - 1;
+        }""")
+        self.assertTrue(covered)
+        for vw, vh, motion in [
+            (360, 780, "no-preference"),
+            (360, 780, "reduce"),
+            (375, 812, "no-preference"),
+            (390, 844, "no-preference"),
+            (1280, 720, "no-preference"),
+            (1440, 900, "no-preference"),
+        ]:
+            hp = self.page(vw, vh, "?intro=0", motion=motion)
+            geom = hp.evaluate("""() => {
+                const art = document.querySelector('.entrance__art');
+                const a = art.getBoundingClientRect();
+                const cs = getComputedStyle(art);
+                const bgPosY = parseFloat((cs.backgroundPositionY || '50%').replace('%', '')) / 100;
+                const imgAspect = 1086 / 1448;
+                const scaledH = Math.max(a.height, a.width / imgAspect);
+                const imgTop = a.top + (a.height - scaledH) * bgPosY;
+                const finialTop = imgTop + scaledH * 0.329;
+                const noteBottom = document.querySelector('.hero__note').getBoundingClientRect().bottom;
+                const titleLines = document.querySelector('.hero__title').getClientRects().length;
+                return { finialTop, noteBottom, titleLines };
+            }""")
+            self.assertEqual(geom["titleLines"], 1, f"Save The Date wrapped at {vw}x{vh}")
+            self.assertLessEqual(
+                geom["noteBottom"],
+                geom["finialTop"] - 6,
+                f"Header overlaps fountain finial at {vw}x{vh} ({motion}): note={geom['noteBottom']:.1f} finial={geom['finialTop']:.1f}",
+            )
 
     def test_interrupted_door_reveal_and_replay(self):
         page = self.page()

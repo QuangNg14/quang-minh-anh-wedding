@@ -19,6 +19,7 @@ import random
 import numpy as np
 import resvg_py
 from PIL import Image, ImageFilter
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "_private" / "originals" / "opera-doors.jpg"
@@ -47,7 +48,6 @@ DOOR_BOXES = [
     (457, 180, 758, 750),   # center arched door full
     (914, 305, 1072, 750),  # right side door full
 ]
-WALL_RGB = np.array([246.0, 240.0, 222.0], dtype=np.float32)  # matches --intro-wall (#f6f0de)
 
 
 def transom_y(x: np.ndarray) -> np.ndarray:
@@ -88,76 +88,186 @@ def tile_paper(h: int, w: int) -> np.ndarray:
     return 0.94 + 0.06 * ((tiled - tiled.min()) / max(1e-5, tiled.max() - tiled.min()))
 
 
-def paint_yellow_watercolor(h: int, w: int) -> np.ndarray:
-    """Paint a bright, harmonious pale-yellow French limestone watercolor wash."""
-    rng = np.random.default_rng(20271219)
+def smooth_steps(field: np.ndarray, levels: int = 4, sharpness: float = 11.0) -> np.ndarray:
+    """Quantize a continuous field into distinct organic watercolor color-shade blocks."""
+    out = np.zeros_like(field, dtype=np.float32)
+    for k in range(1, levels):
+        thresh = k / levels
+        out += 1.0 / (1.0 + np.exp(-sharpness * (field - thresh)))
+    return out / max(1, levels - 1)
+
+
+def wet_edge_rim(stepped: np.ndarray, gain: float = 14.0) -> np.ndarray:
+    """Pigment pooling along the crisp-soft perimeter of watercolor shade blocks."""
+    gy, gx = np.gradient(stepped)
+    return np.clip(np.hypot(gx, gy) * gain, 0.0, 1.0)
+
+
+def paint_harmonious_watercolor(h: int, w: int, seed: int = 20271219) -> np.ndarray:
+    """Paint luminous multi-watercolor blocks of color shades synced to the fountain watercolor.
+
+    Palette harmonized directly with assets/photos/fountain-watercolor.webp:
+      - Pale sunlit buttercream yellow (#f6e9c4 / #eddba9) as the warm primary wall tone
+      - Soft pale cerulean sky mist (#dceaf7) echoing the fountain watercolor sky along the top
+      - Warm blush-travertine & limestone arcade wash (#f2dfd4 / #e8cfc2)
+      - Sunlit golden-ochre & warm courtyard sand (#e4c89b / #f4dfcb)
+    """
+    rng = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     nx, ny = xx / w, yy / h
 
-    n_broad = smooth_noise(rng, h, w, 5, 8, blur=24)
-    n_bloom = smooth_noise(rng, h, w, 9, 14, blur=14)
-    n_mid = smooth_noise(rng, h, w, 18, 26, blur=6.5)
-    n_fine = smooth_noise(rng, h, w, 46, 68, blur=1.8)
+    # Distinct organic watercolor wash fields (stepped into visible layered blocks of shades).
+    f_butter = smooth_noise(rng, h, w, 6, 9, blur=16)
+    f_ochre = smooth_noise(rng, h, w, 9, 13, blur=10)
+    f_blush = smooth_noise(rng, h, w, 7, 11, blur=13)
+    f_sky = smooth_noise(rng, h, w, 6, 10, blur=15)
+    f_detail = smooth_noise(rng, h, w, 22, 32, blur=4.5)
 
-    gy, gx = np.gradient(n_bloom)
-    wet_edge = np.clip(np.hypot(gx, gy) * 76.0, 0.0, 1.0)
-    gy2, gx2 = np.gradient(n_mid)
-    granulation = np.clip(np.hypot(gx2, gy2) * 40.0, 0.0, 1.0)
+    b_butter = smooth_steps(f_butter, levels=5, sharpness=12.0)
+    b_ochre = smooth_steps(f_ochre, levels=4, sharpness=13.0)
+    b_blush = smooth_steps(f_blush, levels=4, sharpness=11.0)
+    b_sky = smooth_steps(f_sky, levels=4, sharpness=10.5)
 
-    center_glow = np.exp(-(((nx - 0.50) / 0.31) ** 2 + ((ny - 0.24) / 0.30) ** 2))
-    side_lift = (
-        np.exp(-(((nx - 0.19) / 0.16) ** 2 + ((ny - 0.38) / 0.26) ** 2))
-        + np.exp(-(((nx - 0.81) / 0.16) ** 2 + ((ny - 0.38) / 0.26) ** 2))
-    )
+    # Wet-edge pigment rims where translucent watercolor glazes dry at block edges.
+    rim_warm = np.clip(wet_edge_rim(b_butter, 16.0) * 0.65 + wet_edge_rim(b_ochre, 15.0) * 0.55, 0.0, 1.0)
+    rim_sky = wet_edge_rim(b_sky, 14.0)
 
-    # Sunlit warm cream-ivory cotton paper base (#fcf8eb).
+    center_light = np.exp(-(((nx - 0.50) / 0.34) ** 2 + ((ny - 0.30) / 0.34) ** 2))
+
+    # Base luminous warm cream-ivory cotton paper (#fdf9ee).
     img = np.zeros((h, w, 3), dtype=np.float32)
-    img[..., 0] = 252.0
-    img[..., 1] = 248.0
-    img[..., 2] = 235.0
+    img[..., 0] = 253.0
+    img[..., 1] = 249.0
+    img[..., 2] = 238.0
 
-    # Layer 1: harmonious pale buttercream-yellow watercolor wash (#f3e5be).
-    butter_mask = np.clip(0.38 + 0.46 * n_broad + 0.18 * n_bloom - 0.24 * center_glow - 0.10 * side_lift, 0.12, 0.90)
-    butter = np.array([243.0, 229.0, 190.0], dtype=np.float32)
-    img = img * (1.0 - butter_mask[..., None]) + butter * butter_mask[..., None]
+    # Block Layer 1: sunlit pale buttercream-yellow watercolor shade blocks (#f3dfa6).
+    m1 = np.clip(0.32 + 0.56 * b_butter - 0.18 * center_light, 0.08, 0.90)
+    c_butter = np.array([243.0, 223.0, 166.0], dtype=np.float32)
+    img = img * (1.0 - m1[..., None]) + c_butter * m1[..., None]
 
-    # Layer 2: warm sunlit honey-cream glow (#fbf2d2) around the center arch and upper stone.
-    sun_mask = np.clip(0.42 * center_glow + 0.28 * (1.0 - n_broad) * (0.4 + 0.6 * n_bloom), 0.0, 0.62)
-    sunlit = np.array([251.0, 242.0, 210.0], dtype=np.float32)
-    img = img * (1.0 - sun_mask[..., None]) + sunlit * sun_mask[..., None]
+    # Block Layer 2: warm honey-ochre limestone shade blocks (#e0be86) for clear painterly depth.
+    m2 = np.clip(0.42 * b_ochre * (0.42 + 0.58 * ny) + 0.18 * rim_warm, 0.0, 0.52)
+    c_ochre = np.array([224.0, 190.0, 134.0], dtype=np.float32)
+    img = img * (1.0 - m2[..., None]) + c_ochre * m2[..., None]
 
-    # Layer 3: warm French-limestone / soft ochre watercolor pooling & wet edges (#dfd0a8).
-    pool_mask = np.clip(
-        0.24 * np.maximum(0.0, n_bloom - 0.43) * 1.9
-        + 0.15 * wet_edge
-        + 0.09 * granulation
-        + 0.07 * n_fine,
-        0.0,
-        0.40,
-    )
-    limestone = np.array([223.0, 208.0, 168.0], dtype=np.float32)
-    img = img * (1.0 - pool_mask[..., None]) + limestone * pool_mask[..., None]
+    # Block Layer 3: warm blush-travertine & peach courtyard blocks (#efd0c4) syncing with the arcade & crest roses.
+    blush_zone = np.clip(0.35 + 0.55 * np.sin(math.pi * ny) + 0.35 * np.abs(nx - 0.5), 0.0, 1.0)
+    m3 = np.clip(0.42 * b_blush * blush_zone, 0.0, 0.46)
+    c_blush = np.array([239.0, 208.0, 196.0], dtype=np.float32)
+    img = img * (1.0 - m3[..., None]) + c_blush * m3[..., None]
 
-    # Layer 4: bright airy cream highlights (#fffdf4) so the watercolor stays bright and fresh.
-    light_puddle = np.clip(np.maximum(0.0, 0.36 - n_mid) * 1.5 + 0.20 * center_glow, 0.0, 0.42)
-    cream = np.array([255.0, 253.0, 244.0], dtype=np.float32)
-    img = img * (1.0 - light_puddle[..., None]) + cream * light_puddle[..., None]
+    # Block Layer 4: airy pale sky-blue atmospheric watercolor blocks along the upper cornice (#cce0f5),
+    # syncing directly with the pale cerulean sky of fountain-watercolor.webp!
+    sky_zone = np.clip((0.44 - ny) / 0.40, 0.0, 1.0) ** 1.1
+    m4 = np.clip((0.58 * b_sky + 0.16 * rim_sky) * sky_zone, 0.0, 0.62)
+    c_sky = np.array([204.0, 224.0, 245.0], dtype=np.float32)
+    img = img * (1.0 - m4[..., None]) + c_sky * m4[..., None]
 
-    # Subtle architectural watercolor shadow washes under cornice, lintels, and step risers.
-    shadow_bands = (
-        0.17 * np.exp(-((ny - 0.27) / 0.055) ** 2) * (1.0 - 0.55 * center_glow)
-        + 0.12 * np.exp(-((ny - 0.07) / 0.055) ** 2)
-        + 0.14 * np.exp(-((ny - 0.90) / 0.024) ** 2)
-    )
-    shadow_col = np.array([213.0, 198.0, 165.0], dtype=np.float32)
-    img = img * (1.0 - shadow_bands[..., None]) + shadow_col * shadow_bands[..., None]
+    # Block Layer 5: soft misty sage-olive watercolor wash blocks near flanking piers (#d3dec0) linking wall to olive doors.
+    flank_zone = np.clip((np.abs(nx - 0.5) - 0.16) / 0.32, 0.0, 1.0) * np.clip((ny - 0.22) / 0.58, 0.0, 1.0)
+    m5 = np.clip(0.32 * smooth_steps(f_detail, 3, 12.0) * flank_zone, 0.0, 0.34)
+    c_sage = np.array([211.0, 222.0, 192.0], dtype=np.float32)
+    img = img * (1.0 - m5[..., None]) + c_sage * m5[..., None]
 
-    step_t = np.clip((ny - 0.90) / 0.10, 0.0, 1.0)
-    step_col = np.array([244.0, 237.0, 217.0], dtype=np.float32)
-    img = img * (1.0 - 0.48 * step_t[..., None]) + step_col * (0.48 * step_t[..., None])
+    # Reserved sunlit bare-paper watercolor highlights (#fffef7) so color-block contrast reads crisply.
+    hi_mask = np.clip(0.32 * (1.0 - b_butter) * (1.0 - 0.55 * b_ochre) + 0.14 * center_light, 0.0, 0.42)
+    c_paper = np.array([255.0, 254.0, 247.0], dtype=np.float32)
+    img = img * (1.0 - hi_mask[..., None]) + c_paper * hi_mask[..., None]
 
     img *= tile_paper(h, w)
     return np.clip(img, 0, 255)
+
+
+def paint_architectural_stone_blocks(
+    facade_bg: np.ndarray, gray: np.ndarray, in_any_door: np.ndarray
+) -> np.ndarray:
+    """Give each enclosed stone block, panel, reveal, and step its own synced watercolor shade wash."""
+    h, w = gray.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    nx, ny = xx / w, yy / h
+
+    # Segment enclosed architectural blocks bounded by the crisp ink linework.
+    open_wall = (gray > 205.0) & (~in_any_door)
+    labels, n_labels = ndimage.label(open_wall)
+    if n_labels == 0:
+        return facade_bg
+
+    # Harmonious architectural watercolor glaze tints (synced with fountain-watercolor.webp).
+    palette = np.array(
+        [
+            [252.0, 246.0, 224.0],  # sunlit pale cream-yellow
+            [244.0, 229.0, 189.0],  # warm buttercream limestone
+            [233.0, 211.0, 170.0],  # honey-ochre shaded stone
+            [244.0, 225.0, 215.0],  # warm blush-travertine arcade stone
+            [225.0, 236.0, 246.0],  # sky-lit pale blue-cream highlight
+            [238.0, 234.0, 212.0],  # soft sage-limestone stone
+        ],
+        dtype=np.float32,
+    )
+
+    rng = np.random.default_rng(1912)
+    counts = np.bincount(labels.ravel())
+    ys_sum = np.bincount(labels.ravel(), weights=ny.ravel())
+    xs_sum = np.bincount(labels.ravel(), weights=nx.ravel())
+
+    block_tint = np.zeros((n_labels + 1, 3), dtype=np.float32)
+    block_alpha = np.zeros(n_labels + 1, dtype=np.float32)
+
+    for lbl in range(1, n_labels + 1):
+        area = int(counts[lbl])
+        # Skip tiny line specks or massive unenclosed background regions.
+        if area < 90 or area > 42000:
+            continue
+        cy = float(ys_sum[lbl] / area)
+        cx = float(xs_sum[lbl] / area)
+        # Choose harmonious watercolor shade by architectural zone (sky-lit top, warm yellow/blush mid, sandy steps).
+        if cy < 0.16:
+            choice = rng.choice([0, 4, 1], p=[0.42, 0.38, 0.20])
+            alpha = float(rng.uniform(0.24, 0.42))
+        elif cy > 0.87:
+            choice = rng.choice([2, 3, 1], p=[0.42, 0.34, 0.24])
+            alpha = float(rng.uniform(0.26, 0.42))
+        elif 0.18 <= cy <= 0.34 and (abs(cx - 0.20) < 0.12 or abs(cx - 0.80) < 0.12):
+            # Flanking lintel & upper wall panels: warm blush-travertine & honey limestone.
+            choice = rng.choice([3, 2, 1], p=[0.45, 0.35, 0.20])
+            alpha = float(rng.uniform(0.26, 0.44))
+        else:
+            # Rusticated piers, arch voussoirs, door reveals: stepped blocks of cream-yellow, ochre, blush, and sage.
+            choice = rng.choice([0, 1, 2, 3, 5], p=[0.24, 0.30, 0.22, 0.14, 0.10])
+            alpha = float(rng.uniform(0.20, 0.40))
+        block_tint[lbl] = palette[choice]
+        block_alpha[lbl] = alpha
+
+    tint_map = block_tint[labels]
+    alpha_map = block_alpha[labels]
+    # Add subtle wet-edge darkening along inner borders of tinted stone blocks.
+    dist = ndimage.distance_transform_edt(open_wall)
+    edge_pool = np.clip((3.5 - dist) / 3.5, 0.0, 1.0) * (alpha_map > 0.05) * 0.16
+    # Gently soften block masks by 1.2px so pigment kisses the ink lines organically like real watercolor.
+    alpha_soft = np.asarray(
+        Image.fromarray((np.clip(alpha_map, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1)),
+        dtype=np.float32,
+    ) / 255.0
+
+    out = facade_bg * (1.0 - alpha_soft[..., None]) + tint_map * alpha_soft[..., None]
+    pool_col = np.array([204.0, 184.0, 148.0], dtype=np.float32)
+    out = out * (1.0 - edge_pool[..., None]) + pool_col * edge_pool[..., None]
+    return np.clip(out, 0, 255)
+
+
+def olive_palette_from_luma(luma: np.ndarray, wash_blocks: np.ndarray, rim: np.ndarray) -> np.ndarray:
+    """Map luminance into layered olive-and-sage watercolor blocks of color shades."""
+    xp = np.array([0.00, 0.18, 0.36, 0.50, 0.66, 0.84, 1.00], dtype=np.float32)
+    rp = np.array([30.0, 50.0, 76.0, 99.0, 128.0, 172.0, 224.0], dtype=np.float32)
+    gp = np.array([39.0, 62.0, 90.0, 113.0, 142.0, 183.0, 230.0], dtype=np.float32)
+    bp = np.array([17.0, 28.0, 44.0, 62.0, 86.0, 128.0, 198.0], dtype=np.float32)
+
+    # Distinct stepped watercolor light/mid/deep shade blocks + wet-edge pigment rims on the olive doors.
+    lum = np.clip(luma + (wash_blocks - 0.5) * 0.28 - rim * 0.10, 0.0, 1.0)
+    r = np.interp(lum, xp, rp)
+    g = np.interp(lum, xp, gp)
+    b = np.interp(lum, xp, bp)
+    return np.stack([r, g, b], axis=-1)
 
 
 def render_qa_floral_crest(out_w: int, out_h: int) -> Image.Image:
@@ -294,44 +404,40 @@ def render_qa_floral_crest(out_w: int, out_h: int) -> Image.Image:
         'fill="none" stroke="#c3d29b" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>'
     )
 
-    # Intertwined Q (bold watercolor serif) and A (flowing calligraphic script).
+    # Intertwined Q (lush olive watercolor Didone serif) and A (delicate hairline French calligraphy, matching reference).
     parts.append(f'<g transform="translate({cx} {cy})">')
+    # Airy hairline ascending stroke of calligraphic A weaving behind Q's lower-left curve.
     parts.append(
-        '<path d="M-33,27 C-24,27 -17,15 -10,-2 L6,-36" '
-        'fill="none" stroke="#62753d" stroke-width="2.1" stroke-linecap="round"/>'
+        '<path d="M-31,26 C-21,26 -14,13 -8,-4 L5,-36" '
+        'fill="none" stroke="#6a7d43" stroke-width="1.65" stroke-linecap="round"/>'
+    )
+    # Lush watercolor Didone serif Q ring (high thick/thin contrast like the reference O).
+    parts.append(
+        '<path fill="url(#monoFill)" fill-rule="evenodd" stroke="#3f4e24" stroke-width="0.65" '
+        'd="M-2,-31 C17,-31 30,-17 30,1 C30,19 17,33 -2,33 C-21,33 -33,19 -33,1 C-33,-17 -21,-31 -2,-31Z '
+        'M-2,-28 C-12.5,-28 -20,-15 -20,1 C-20,17 -12.5,29.5 -2,29.5 C9,29.5 16.5,17 16.5,1 C16.5,-15 9,-28 -2,-28Z"/>'
+    )
+    # Graceful sweeping hairline Q tail curling right in copperplate style.
+    parts.append(
+        '<path d="M-10,23 C-1,19 9,25 18,33 C27,41 39,40 42,32 C44,26 39,20 32,22 C26,24 23,30 27,34" '
+        'fill="none" stroke="#5b6d37" stroke-width="2.25" stroke-linecap="round"/>'
+    )
+    # Calligraphic hairline A apex flourish, sculpted downstroke, and delicate weaving crossbar.
+    parts.append(
+        '<path d="M-12,-32 C-6,-44 7,-45 9,-34 L19,18 C20,24 26,25 31,20" '
+        'fill="none" stroke="#586a35" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>'
     )
     parts.append(
-        '<path fill="url(#monoFill)" fill-rule="evenodd" stroke="#3d4b23" stroke-width="0.7" '
-        'd="M-3,-30 C16,-30 29,-16 29,1 C29,19 16,32 -3,32 C-22,32 -34,19 -34,1 C-34,-16 -22,-30 -3,-30Z '
-        'M-3,-25.5 C-14,-25.5 -22,-14 -22,1 C-22,16 -14,27.5 -3,27.5 C9,27.5 17,16 17,1 C17,-14 9,-25.5 -3,-25.5Z"/>'
+        '<path d="M-31,26 C-38,26 -40,20 -35,16 C-29,13 -22,19 -24,24" '
+        'fill="none" stroke="#6a7d43" stroke-width="1.45" stroke-linecap="round"/>'
     )
     parts.append(
-        '<path d="M-11,22 C-2,17 8,24 17,33 C25,40 35,41 40,34 C43,29 39,23 33,24" '
-        'fill="none" stroke="url(#monoFill)" stroke-width="3.2" stroke-linecap="round"/>'
+        '<path d="M-22,4 C-11,-5 9,-7 28,1" '
+        'fill="none" stroke="#fbf7ec" stroke-width="4.0" stroke-linecap="round" opacity="0.38"/>'
     )
     parts.append(
-        '<path d="M-11,22 C-2,17 8,24 17,33 C25,40 35,41 40,34" '
-        'fill="none" stroke="#3d4b23" stroke-width="0.75" opacity="0.65"/>'
-    )
-    parts.append(
-        '<path d="M-6,-38 C-1,-45 9,-44 10,-35 L21,20 C22,25 27,26 31,21" '
-        'fill="none" stroke="#536531" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
-    )
-    parts.append(
-        '<path d="M-6,-38 C-1,-45 9,-44 10,-35 L21,20 C22,25 27,26 31,21" '
-        'fill="none" stroke="#8da064" stroke-width="1.0" stroke-linecap="round" opacity="0.65"/>'
-    )
-    parts.append(
-        '<path d="M-33,27 C-39,27 -41,21 -36,18 C-30,15 -23,20 -25,25" '
-        'fill="none" stroke="#62753d" stroke-width="1.75" stroke-linecap="round"/>'
-    )
-    parts.append(
-        '<path d="M-20,5 C-10,-4 8,-6 27,1" '
-        'fill="none" stroke="#fbf7ec" stroke-width="4.4" stroke-linecap="round" opacity="0.34"/>'
-    )
-    parts.append(
-        '<path d="M-21,6 C-11,-3 8,-5 29,2 C34,4 36,1 35,-2" '
-        'fill="none" stroke="#536531" stroke-width="2.15" stroke-linecap="round"/>'
+        '<path d="M-24,5 C-12,-4 9,-6 30,2 C35,4 38,0 36,-3" '
+        'fill="none" stroke="#5b6d37" stroke-width="1.65" stroke-linecap="round"/>'
     )
     parts.append("</g>")
     parts.append("</svg>")
@@ -339,21 +445,6 @@ def render_qa_floral_crest(out_w: int, out_h: int) -> Image.Image:
     png = resvg_py.svg_to_bytes("".join(parts), zoom=2.4)
     im = Image.open(io.BytesIO(png)).convert("RGBA")
     return im.resize((out_w, out_h), Image.Resampling.LANCZOS)
-
-
-def olive_palette_from_luma(luma: np.ndarray, wash: np.ndarray) -> np.ndarray:
-    """Map grayscale luminance (0..1) into the site's olive-moss green watercolor ramp."""
-    # Stops tuned so midtone matches #5f6b3a / #647045 sampled from the current doors.
-    xp = np.array([0.00, 0.18, 0.36, 0.50, 0.66, 0.84, 1.00], dtype=np.float32)
-    rp = np.array([34.0, 56.0, 82.0, 102.0, 126.0, 168.0, 224.0], dtype=np.float32)
-    gp = np.array([42.0, 66.0, 94.0, 114.0, 138.0, 178.0, 228.0], dtype=np.float32)
-    bp = np.array([18.0, 30.0, 48.0, 64.0, 84.0, 126.0, 198.0], dtype=np.float32)
-
-    lum = np.clip(luma + (wash - 0.5) * 0.075, 0.0, 1.0)
-    r = np.interp(lum, xp, rp)
-    g = np.interp(lum, xp, gp)
-    b = np.interp(lum, xp, bp)
-    return np.stack([r, g, b], axis=-1)
 
 
 def build() -> None:
@@ -378,11 +469,14 @@ def build() -> None:
 
     # Smooth painterly wash variation for the olive doors.
     rng = np.random.default_rng(19122027)
-    door_wash = smooth_noise(rng, h, w, 12, 18, blur=6)
-    olive_rgb = olive_palette_from_luma(luma, door_wash) * tile_paper(h, w)
+    door_field = smooth_noise(rng, h, w, 10, 15, blur=7)
+    door_blocks = smooth_steps(door_field, levels=4, sharpness=13.0)
+    door_rim = wet_edge_rim(door_blocks, gain=15.0)
+    olive_rgb = olive_palette_from_luma(luma, door_blocks, door_rim) * tile_paper(h, w)
 
-    # 1. Bright harmonious pale-yellow limestone watercolor facade + warm sepia-olive ink lines.
-    facade_bg = paint_yellow_watercolor(h, w)
+    # 1. Harmonious multi-watercolor wall with discrete architectural stone blocks & stepped washes.
+    facade_base = paint_harmonious_watercolor(h, w, seed=20271219)
+    facade_bg = paint_architectural_stone_blocks(facade_base, gray, in_any_door)
     ink_alpha = np.clip((244.0 - gray) / 188.0, 0.0, 1.0) ** 0.92
 
     # Cleanly remove the old winged stone cartouche above the center arch for the Q & A floral oval crest.
@@ -395,16 +489,18 @@ def build() -> None:
         dtype=np.float32,
     ) / 255.0
     ink_alpha = ink_alpha * (1.0 - erase_soft)
+    # Paint clean continuous wash across the erased cartouche zone so no stale stone-block boundaries remain.
+    facade_bg = facade_bg * (1.0 - erase_soft[..., None]) + facade_base * erase_soft[..., None]
 
     ink_col = np.array([86.0, 74.0, 56.0], dtype=np.float32)
     facade_rgb = facade_bg * (1.0 - ink_alpha[..., None]) + ink_col * ink_alpha[..., None]
 
-    # 2. Luminous sunlit cream-ivory frosted glass for the two flanking side doors.
+    # 2. Luminous sunlit cream-sky frosted glass for the two flanking side doors.
     sheen = 0.5 + 0.5 * np.sin((xx * 0.025 + yy * 0.018))
     glass_rgb = np.zeros((h, w, 3), dtype=np.float32)
-    glass_rgb[..., 0] = 250.0 + 4.0 * sheen
-    glass_rgb[..., 1] = 246.0 + 4.0 * sheen
-    glass_rgb[..., 2] = 232.0 + 5.0 * sheen
+    glass_rgb[..., 0] = 247.0 + 4.0 * sheen
+    glass_rgb[..., 1] = 245.0 + 4.0 * sheen
+    glass_rgb[..., 2] = 236.0 + 6.0 * sheen
     glass_rgb *= tile_paper(h, w)
 
     in_side_win = np.zeros((h, w), dtype=bool)
@@ -428,17 +524,17 @@ def build() -> None:
     center_glass_alpha = np.where(yy >= 608, 1.0, center_glass_alpha)
 
     # --- Export frame.webp ---
+    # Softly feather outer 26px to alpha=0 so the facade blends organically onto the synced wall-bg.webp.
     frame_alpha = np.ones((h, w), dtype=np.float32)
     frame_alpha = np.where(in_swing_hole, 0.0, frame_alpha)
     frame_alpha = np.where(in_fanlight, center_glass_alpha, frame_alpha)
 
-    top_blend = np.clip(yy / 22.0, 0.0, 1.0)
-    side_blend = np.clip(np.minimum(xx, (w - 1) - xx) / 26.0, 0.0, 1.0)
-    bot_blend = np.clip(((h - 1) - yy) / 16.0, 0.0, 1.0)
-    edge_blend = top_blend * side_blend * bot_blend
-    frame_rgb = WALL_RGB * (1.0 - edge_blend[..., None]) + combined_rgb * edge_blend[..., None]
+    top_fade = np.clip(yy / 26.0, 0.0, 1.0)
+    side_fade = np.clip(np.minimum(xx, (w - 1) - xx) / 30.0, 0.0, 1.0)
+    bot_fade = np.clip(((h - 1) - yy) / 20.0, 0.0, 1.0)
+    frame_alpha *= top_fade * side_fade * bot_fade
 
-    frame_rgba = np.dstack([frame_rgb, np.clip(frame_alpha * 255.0, 0, 255)]).astype(np.uint8)
+    frame_rgba = np.dstack([combined_rgb, np.clip(frame_alpha * 255.0, 0, 255)]).astype(np.uint8)
     scale = 1.25
     fw_out, fh_out = round(w * scale), round(h * scale)
     frame_im = Image.fromarray(frame_rgba, mode="RGBA").resize((fw_out, fh_out), Image.Resampling.LANCZOS)
@@ -451,6 +547,10 @@ def build() -> None:
     frame_im.alpha_composite(crest_im, (crest_x, crest_y))
 
     frame_im.save(OUT / "frame.webp", "WEBP", quality=88, method=6)
+
+    # --- Export wall-bg.webp (synced multi-watercolor ambient surround behind the facade) ---
+    wall_arr = paint_harmonious_watercolor(960, 1440, seed=19122028).astype(np.uint8)
+    Image.fromarray(wall_arr, mode="RGB").save(OUT / "wall-bg.webp", "WEBP", quality=84, method=6)
 
     # --- Export door-left.webp and door-right.webp ---
     for name, x0, x1 in [
@@ -475,7 +575,7 @@ def build() -> None:
         leaf_im = Image.fromarray(leaf_rgba, mode="RGBA").resize((lw_out, lh_out), Image.Resampling.LANCZOS)
         leaf_im.save(OUT / name, "WEBP", quality=88, method=6)
 
-    for fname in ("frame.webp", "door-left.webp", "door-right.webp"):
+    for fname in ("frame.webp", "door-left.webp", "door-right.webp", "wall-bg.webp"):
         p = OUT / fname
         im = Image.open(p)
         print(f"assets/art/{fname}  {im.width}x{im.height}  {p.stat().st_size // 1024} KB")

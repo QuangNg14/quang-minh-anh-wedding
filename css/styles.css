@@ -27,6 +27,8 @@
   --ink-soft: #595342;
 
   --script: 'Pinyon Script', 'Great Vibes', cursive;
+  --calligraphy: 'WindSong', 'Pinyon Script', cursive;
+  --smallcaps: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif;
   --serif: 'Cormorant Garamond', Garamond, 'Times New Roman', serif;
   --paper-tex: url(../assets/art/paper.webp);
   --col: 46rem;
@@ -343,7 +345,7 @@ a { color: inherit; }
   z-index: 50;
   overflow: hidden;
   cursor: pointer;
-  transition: opacity 1.15s ease 1.95s;
+  transition: opacity 1.45s cubic-bezier(0.4, 0, 0.2, 1) 1.55s;
 }
 .no-js .intro, .intro-done .intro { display: none; }
 .intro-active body { overflow: hidden; }
@@ -386,16 +388,34 @@ a { color: inherit; }
 }
 .intro.is-opening .intro__enter { opacity: 0; }
 
+/* Full-bleed multi-watercolor ambient wall around the facade with an evenodd cutout at the center doorway. */
+.intro__surround {
+  position: absolute;
+  left: -300%;
+  top: -200%;
+  width: 700%;
+  height: 500%;
+  z-index: 0;
+  background: var(--intro-wall) url(../assets/art/wall-bg.webp) 50% 50% / cover no-repeat;
+  clip-path: polygon(
+    evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    48.264% 44.450%, 51.650% 44.450%, 51.650% 57.944%, 48.264% 57.944%, 48.264% 44.450%
+  );
+  pointer-events: none;
+}
+
 .intro__glow {
   position: absolute;
   top: 22.1%;
   left: 37.8%;
   width: 23.9%;
   height: 67.8%;
+  z-index: 1;
   border-radius: 50% 50% 0 0 / 26% 26% 0 0;
-  background: radial-gradient(65% 58% at 50% 42%, #fffef8, #f7f1dd 72%, #efe5c8 100%);
+  background: radial-gradient(65% 58% at 50% 42%, #fffef8, #f4f1e2 72%, #e8e5d6 100%);
   pointer-events: none;
-  transition: opacity 0.9s ease 0.25s;
+  transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
 }
 
 .intro__frame, .intro__leaf {
@@ -411,7 +431,7 @@ a { color: inherit; }
   z-index: 2;
   height: 52.764%;
   backface-visibility: visible;
-  transition: transform 3.3s var(--ease-door) 0.12s;
+  transition: transform 2.85s cubic-bezier(0.32, 0.04, 0.16, 1) 0.06s;
   will-change: transform;
 }
 .intro__leaf--left { --art: url(../assets/art/door-left.webp); left: 37.807%; width: 12.193%; transform-origin: 0 50%; }
@@ -423,11 +443,10 @@ a { color: inherit; }
   @supports (height: 100svh) {
     .intro__door { --fh: min(calc(94svh - 3.3rem), calc(100vw / 0.61)); }
   }
-  /* Mask the flanking side-door bays into the blush wall so short viewports with browser toolbars still show only the center door. */
+  /* Feather the flanking side-door bays into the multi-watercolor surround so short toolbar phones show only the main door. */
   .intro__frame {
-    background:
-      linear-gradient(to right, var(--intro-wall) 0 24.5%, transparent 30% 70%, var(--intro-wall) 75.5% 100%),
-      var(--art) 0 0 / 100% 100% no-repeat;
+    -webkit-mask-image: linear-gradient(to right, transparent 0 24.5%, #000 30% 70%, transparent 75.5% 100%);
+    mask-image: linear-gradient(to right, transparent 0 24.5%, #000 30% 70%, transparent 75.5% 100%);
   }
   .intro__door:focus-visible { outline: none; }
   .intro__door:focus-visible::after {
@@ -482,26 +501,30 @@ main > section:not(.entrance), .footer {
   align-items: center;
   min-height: 100vh;
   min-height: max(46rem, 100svh);
-  padding: calc(env(safe-area-inset-top) + 3.45rem) 1rem max(1.4rem, env(safe-area-inset-bottom));
+  padding: calc(env(safe-area-inset-top) + 3.05rem) 1rem max(1.25rem, env(safe-area-inset-bottom));
   background-color: var(--ivory);
   overflow: hidden;
 }
 .entrance__art {
   position: absolute;
-  inset: 0;
-  background: var(--paper) var(--portrait, url(../assets/photos/fountain-watercolor.webp)) center 73% / cover no-repeat;
-  transform-origin: 50% 68%;
-  transform: scale(1);
-  transition: transform 4.2s var(--ease-lux) 0.25s;
+  inset: -6%;
+  background: var(--paper) var(--portrait, url(../assets/photos/fountain-watercolor.webp)) center 15% / cover no-repeat;
+  transform-origin: 50% 25%;
+  transform: scale(1.04);
+  transition: transform 4.1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
 }
 .photo-edition { --portrait: url(../assets/photos/fountain-photo.webp); }
+.photo-edition .entrance__art { background-position: center 73%; }
 .entrance__veil {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     to bottom,
-    rgb(250 246 238 / 0.97), rgb(250 246 238 / 0.83) 24%,
-    transparent 52%, transparent 75%, rgb(250 246 238 / 0.95)
+    rgb(250 246 238 / 0.56) 0%,
+    rgb(250 246 238 / 0.28) 22%,
+    transparent 38%,
+    transparent 79%,
+    rgb(250 246 238 / 0.84) 100%
   );
   pointer-events: none;
 }
@@ -511,35 +534,55 @@ main > section:not(.entrance), .footer {
   z-index: 2;
   text-align: center;
 }
-.hero__lockets { display: block; width: clamp(3.75rem, 7.5svh, 5.25rem); height: auto; margin: 0 auto 0.15rem; }
-.hero__title { font-size: clamp(3.1rem, 7.6svh, 4.6rem); line-height: 1.02; color: var(--rose-red); }
-.hero__names {
-  margin-top: 0.4rem;
-  font-size: clamp(1.1rem, 4.6vw, 1.48rem);
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+.hero__lockets { display: block; width: clamp(2.55rem, 5svh, 3.6rem); height: auto; margin: 0 auto 0.06rem; }
+.hero__title {
+  font-family: var(--calligraphy);
+  font-size: clamp(1.95rem, min(4.8svh, 9.6vw), 3.1rem);
+  line-height: 1.15;
+  white-space: nowrap;
+  padding: 0.16em 0.38em;
+  margin-block: -0.16em;
   color: var(--olive-deep);
 }
-.hero__names .amp { font-size: 1.38em; letter-spacing: 0; text-transform: none; }
+.hero__names {
+  margin-top: 0.1rem;
+  font-family: var(--smallcaps);
+  font-size: clamp(1.02rem, 3.9vw, 1.38rem);
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  color: var(--olive-deep);
+}
+.hero__names .amp { font-family: var(--smallcaps); font-size: 1em; letter-spacing: 0; }
 .hero__meta {
-  margin-top: 0.2rem;
-  font-size: 0.86rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  margin-top: 0.02rem;
+  font-family: var(--smallcaps);
+  font-size: clamp(0.9rem, 3.3vw, 1.18rem);
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  color: var(--olive-ink);
 }
-.hero__place { margin-top: 0.15rem; font-weight: 600; color: var(--olive-ink); }
-.hero__names, .hero__meta, .hero__place { line-height: 1.25; }
-@media (max-height: 48rem) {
-  .hero__lockets { width: 3.5rem; }
-  .hero__title { font-size: 2.85rem; }
-  .hero__names { font-size: 1.1rem; }
+.hero__place {
+  margin-top: 0.04rem;
+  font-family: var(--smallcaps);
+  font-size: clamp(0.84rem, 2.9vw, 1rem);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--olive-ink);
 }
+.hero__names, .hero__meta, .hero__place { line-height: 1.2; }
 .hero__note {
-  position: absolute; top: 33.333%; inset-inline: 1rem; text-align: center;
-  color: var(--ink); font-style: italic; line-height: 1.3;
+  margin-top: 0.02rem;
+  font-family: var(--smallcaps);
+  color: var(--olive-ink);
+  font-size: clamp(0.8rem, 2.7vw, 0.94rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+@media (max-height: 48rem) {
+  .hero__lockets { width: 2.5rem; }
+  .hero__title { font-size: min(2.1rem, 9.4vw); }
+  .hero__names { font-size: 1rem; }
 }
 .entrance__response {
   position: relative;
@@ -567,7 +610,7 @@ main > section:not(.entrance), .footer {
 .explore__note { max-width: 46ch; margin: 0.8rem auto 1.8rem; text-align: center; }
 
 .js:not(.intro-done) .entrance__art { will-change: transform; }
-.js:not(.intro-done):not(.is-revealed) .entrance__art { transform: scale(1.22); }
+.js:not(.intro-done):not(.is-revealed) .entrance__art { transform: scale(0.94); }
 .js:not(.intro-done):not(.is-revealed) .entrance__header > *,
 .js:not(.intro-done):not(.is-revealed) .hero__note,
 .js:not(.intro-done):not(.is-revealed) .entrance__response { opacity: 0; }
@@ -714,16 +757,17 @@ body:has(.letter[open]) { overflow: hidden; }
   transform: rotateX(180deg);
 }
 .envelope__from {
-  font-size: calc(var(--env-w) * 0.025 + 0.34rem);
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font-family: var(--smallcaps);
+  font-size: calc(var(--env-w) * 0.028 + 0.36rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
   color: #f3eedd;
   text-shadow: 0 1px 2px rgb(34 40 16 / 0.45);
 }
 .envelope__names {
-  font-size: calc(var(--env-w) * 0.072 + 0.42rem);
-  line-height: 1.1;
+  font-family: var(--calligraphy);
+  font-size: calc(var(--env-w) * 0.056 + 0.42rem);
+  line-height: 1.24;
   color: #fffaf0;
   text-shadow: 0 1px 4px rgb(34 40 16 / 0.5);
 }
@@ -827,19 +871,21 @@ body:has(.letter[open]) { overflow: hidden; }
   display: block; flex: none; width: 4.25rem; height: auto; margin: 0 auto 0.45rem;
 }
 .rsvp-card__title {
-  font-size: clamp(2.05rem, 7.6vw, 2.55rem);
-  color: var(--rose-red);
+  font-family: var(--calligraphy);
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  line-height: 1.25;
+  color: var(--olive-deep);
   text-align: center;
 }
 .rsvp-card__sub {
   margin: 0.55rem 0 0;
   font-size: 1rem;
-  line-height: 1.45;
-  color: var(--ink-soft);
+  line-height: 1.48;
+  color: var(--olive-ink);
 }
-.letter__postscript { margin-top: 1rem; font-style: italic; font-size: 1rem; }
-.letter__signature { margin-top: 0.7rem; font-size: 1rem; }
-.letter__signature .script { font-size: 1.7rem; color: var(--rose-red); }
+.letter__postscript { margin-top: 1rem; font-style: italic; font-size: 1rem; color: var(--olive-ink); }
+.letter__signature { margin-top: 0.7rem; font-family: var(--smallcaps); font-size: 1rem; letter-spacing: 0.08em; color: var(--olive-ink); }
+.letter__signature .script { font-family: var(--calligraphy); font-size: min(1.6rem, 6.8vw); letter-spacing: 0; white-space: nowrap; color: var(--olive-deep); }
 .field ::placeholder { color: var(--ink-soft); opacity: 1; }
 
 .rsvp-form { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.85rem; }
@@ -1361,7 +1407,7 @@ body:has(.letter[open]) { overflow: hidden; }
   .intro.is-opening .intro__stage,
   .intro.is-opening .intro__leaf--left,
   .intro.is-opening .intro__leaf--right { transform: none; }
-  .js:not(.intro-done):not(.is-revealed) .entrance__art, .entrance__art { transform: none; transition: none; }
+  .js:not(.intro-done):not(.is-revealed) .entrance__art, .entrance__art { inset: 0; transform: none; transition: none; }
   .is-revealed .hero__title { -webkit-mask: none; mask: none; animation: fade 0.7s ease 0.25s both; }
   .is-revealed .entrance__header > :not(.hero__title), .is-revealed .hero__note, .is-revealed .entrance__response { animation: fade 0.4s ease both; }
   .envelope[data-open] :is(.envelope__flap, .letter-sheet, .seal, .rsvp-card) { transition: none; }

@@ -10,6 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "_private" / "notion-review" / "background.jpg"
+WATERCOLOR_SRC = ROOT / "_private" / "originals" / "fountain-watercolor-source.png"
 OUT = ROOT / "assets" / "photos"
 
 
@@ -101,7 +102,14 @@ def main() -> None:
     photo.info.clear()
     OUT.mkdir(exist_ok=True, parents=True)
     photo.save(OUT / "fountain-photo.webp", quality=80, method=6)
-    watercolor(photo).save(OUT / "fountain-watercolor.webp", quality=83, method=6)
+    if WATERCOLOR_SRC.exists():
+        with Image.open(WATERCOLOR_SRC) as painted:
+            wc = ImageOps.exif_transpose(painted).convert("RGB")
+        wc.thumbnail((1086, 1448), Image.Resampling.LANCZOS)
+        wc.info.clear()
+        wc.save(OUT / "fountain-watercolor.webp", quality=85, method=6)
+    else:
+        watercolor(photo).save(OUT / "fountain-watercolor.webp", quality=83, method=6)
 
 
 if __name__ == "__main__":

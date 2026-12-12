@@ -50,9 +50,9 @@ With no endpoint, the button opens the guest’s native share sheet, or copies a
 
 ## Art and photos
 
-- `python scripts/build_facade_doors.py` builds the responsive 3-door olive-green Beaux-Arts architectural facade over pale-yellow limestone watercolor with the intertwined Q & A floral oval crest (`assets/art/frame.webp`, `door-left.webp`, `door-right.webp`) from `_private/originals/opera-doors.jpg`.
-- `scripts/draw_art.py` generates the botanical envelope, seal, garland, lace border, stamp, and seamless cotton paper texture. The hero uses the couple’s fountain photograph rather than the lake-and-tower illustration.
-- `python scripts/paint_fountain.py` rebuilds both portrait editions from `_private/notion-review/background.jpg` using Pillow, without copying original metadata.
+- `python scripts/build_facade_doors.py` builds the responsive 3-door olive-green Beaux-Arts architectural facade with synced multi-watercolor shade blocks, the intertwined Q & A floral oval crest, and the ambient surround (`assets/art/frame.webp`, `door-left.webp`, `door-right.webp`, `wall-bg.webp`) from `_private/originals/opera-doors.jpg`.
+- `scripts/draw_art.py` generates the botanical envelope, seal, garland, lace border, stamp, and seamless cotton paper texture. The hero uses the couple’s fountain portrait rather than the lake-and-tower illustration.
+- `python scripts/paint_fountain.py` exports both portrait editions (`fountain-watercolor.webp` from `_private/originals/fountain-watercolor-source.png` and `fountain-photo.webp` from `_private/notion-review/background.jpg`) without metadata.
 - `scripts/optimize_photos.py` resizes, warm-grades, and strips metadata from the couple's photos (`_private/originals/` -> `assets/photos/`).
 - The countdown uses the supplied crosswalk wedding portrait in two metadata-free WebP sizes, 600 and 900 pixels wide.
 - Fonts are self-hosted Google Fonts under the SIL Open Font License (`assets/fonts/OFL-*.txt`).
