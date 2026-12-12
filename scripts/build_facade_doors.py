@@ -103,167 +103,204 @@ def wet_edge_rim(stepped: np.ndarray, gain: float = 14.0) -> np.ndarray:
     return np.clip(np.hypot(gx, gy) * gain, 0.0, 1.0)
 
 
-def paint_harmonious_watercolor(h: int, w: int, seed: int = 20271219) -> np.ndarray:
-    """Paint luminous multi-watercolor blocks of color shades synced to the fountain watercolor.
-
-    Palette harmonized directly with assets/photos/fountain-watercolor.webp:
-      - Pale sunlit buttercream yellow (#f6e9c4 / #eddba9) as the warm primary wall tone
-      - Soft pale cerulean sky mist (#dceaf7) echoing the fountain watercolor sky along the top
-      - Warm blush-travertine & limestone arcade wash (#f2dfd4 / #e8cfc2)
-      - Sunlit golden-ochre & warm courtyard sand (#e4c89b / #f4dfcb)
-    """
+def paint_natural_surround(h: int, w: int, seed: int = 19122028) -> np.ndarray:
+    """Paint a clean, natural sunlit warm ivory-limestone watercolor paper surround."""
     rng = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     nx, ny = xx / w, yy / h
 
-    # Distinct organic watercolor wash fields (stepped into visible layered blocks of shades).
-    f_butter = smooth_noise(rng, h, w, 6, 9, blur=16)
-    f_ochre = smooth_noise(rng, h, w, 9, 13, blur=10)
-    f_blush = smooth_noise(rng, h, w, 7, 11, blur=13)
-    f_sky = smooth_noise(rng, h, w, 6, 10, blur=15)
-    f_detail = smooth_noise(rng, h, w, 22, 32, blur=4.5)
+    n_broad = smooth_noise(rng, h, w, 5, 8, blur=24)
+    n_mid = smooth_noise(rng, h, w, 12, 18, blur=10)
+    b_wash = smooth_steps(n_broad, levels=4, sharpness=8.5)
+    rim = wet_edge_rim(b_wash, gain=11.0)
 
-    b_butter = smooth_steps(f_butter, levels=5, sharpness=12.0)
-    b_ochre = smooth_steps(f_ochre, levels=4, sharpness=13.0)
-    b_blush = smooth_steps(f_blush, levels=4, sharpness=11.0)
-    b_sky = smooth_steps(f_sky, levels=4, sharpness=10.5)
-
-    # Wet-edge pigment rims where translucent watercolor glazes dry at block edges.
-    rim_warm = np.clip(wet_edge_rim(b_butter, 16.0) * 0.65 + wet_edge_rim(b_ochre, 15.0) * 0.55, 0.0, 1.0)
-    rim_sky = wet_edge_rim(b_sky, 14.0)
-
-    center_light = np.exp(-(((nx - 0.50) / 0.34) ** 2 + ((ny - 0.30) / 0.34) ** 2))
-
-    # Base luminous warm cream-ivory cotton paper (#fdf9ee).
+    # Morning sunlight falls naturally from upper-left (0.18, 0.12) toward lower-right.
+    sun = np.clip(1.0 - 0.55 * nx - 0.45 * ny, 0.0, 1.0)
     img = np.zeros((h, w, 3), dtype=np.float32)
-    img[..., 0] = 253.0
-    img[..., 1] = 249.0
-    img[..., 2] = 238.0
+    img[..., 0] = 250.0 + 4.0 * sun
+    img[..., 1] = 245.0 + 6.0 * sun
+    img[..., 2] = 231.0 + 10.0 * sun
 
-    # Block Layer 1: sunlit pale buttercream-yellow watercolor shade blocks (#f3dfa6).
-    m1 = np.clip(0.32 + 0.56 * b_butter - 0.18 * center_light, 0.08, 0.90)
-    c_butter = np.array([243.0, 223.0, 166.0], dtype=np.float32)
-    img = img * (1.0 - m1[..., None]) + c_butter * m1[..., None]
+    # Gentle cohesive warm limestone watercolor washes (all within one natural daylight family).
+    warm_mask = np.clip(0.18 + 0.30 * b_wash * (0.45 + 0.55 * (1.0 - sun)) + 0.08 * rim, 0.0, 0.45)
+    c_limestone = np.array([239.0, 230.0, 207.0], dtype=np.float32)
+    img = img * (1.0 - warm_mask[..., None]) + c_limestone * warm_mask[..., None]
 
-    # Block Layer 2: warm honey-ochre limestone shade blocks (#e0be86) for clear painterly depth.
-    m2 = np.clip(0.42 * b_ochre * (0.42 + 0.58 * ny) + 0.18 * rim_warm, 0.0, 0.52)
-    c_ochre = np.array([224.0, 190.0, 134.0], dtype=np.float32)
-    img = img * (1.0 - m2[..., None]) + c_ochre * m2[..., None]
-
-    # Block Layer 3: warm blush-travertine & peach courtyard blocks (#efd0c4) syncing with the arcade & crest roses.
-    blush_zone = np.clip(0.35 + 0.55 * np.sin(math.pi * ny) + 0.35 * np.abs(nx - 0.5), 0.0, 1.0)
-    m3 = np.clip(0.42 * b_blush * blush_zone, 0.0, 0.46)
-    c_blush = np.array([239.0, 208.0, 196.0], dtype=np.float32)
-    img = img * (1.0 - m3[..., None]) + c_blush * m3[..., None]
-
-    # Block Layer 4: airy pale sky-blue atmospheric watercolor blocks along the upper cornice (#cce0f5),
-    # syncing directly with the pale cerulean sky of fountain-watercolor.webp!
-    sky_zone = np.clip((0.44 - ny) / 0.40, 0.0, 1.0) ** 1.1
-    m4 = np.clip((0.58 * b_sky + 0.16 * rim_sky) * sky_zone, 0.0, 0.62)
-    c_sky = np.array([204.0, 224.0, 245.0], dtype=np.float32)
-    img = img * (1.0 - m4[..., None]) + c_sky * m4[..., None]
-
-    # Block Layer 5: soft misty sage-olive watercolor wash blocks near flanking piers (#d3dec0) linking wall to olive doors.
-    flank_zone = np.clip((np.abs(nx - 0.5) - 0.16) / 0.32, 0.0, 1.0) * np.clip((ny - 0.22) / 0.58, 0.0, 1.0)
-    m5 = np.clip(0.32 * smooth_steps(f_detail, 3, 12.0) * flank_zone, 0.0, 0.34)
-    c_sage = np.array([211.0, 222.0, 192.0], dtype=np.float32)
-    img = img * (1.0 - m5[..., None]) + c_sage * m5[..., None]
-
-    # Reserved sunlit bare-paper watercolor highlights (#fffef7) so color-block contrast reads crisply.
-    hi_mask = np.clip(0.32 * (1.0 - b_butter) * (1.0 - 0.55 * b_ochre) + 0.14 * center_light, 0.0, 0.42)
-    c_paper = np.array([255.0, 254.0, 247.0], dtype=np.float32)
-    img = img * (1.0 - hi_mask[..., None]) + c_paper * hi_mask[..., None]
+    # Subtle airy daylight sky bounce along the very top edge.
+    top_air = np.clip((0.28 - ny) / 0.28, 0.0, 1.0) ** 1.6 * (0.35 + 0.65 * n_mid)
+    c_air = np.array([236.0, 243.0, 248.0], dtype=np.float32)
+    img = img * (1.0 - (0.28 * top_air)[..., None]) + c_air * (0.28 * top_air)[..., None]
 
     img *= tile_paper(h, w)
     return np.clip(img, 0, 255)
 
 
-def paint_architectural_stone_blocks(
-    facade_bg: np.ndarray, gray: np.ndarray, in_any_door: np.ndarray
+def paint_natural_daylight_wall(
+    h: int, w: int, gray: np.ndarray, in_any_door: np.ndarray
 ) -> np.ndarray:
-    """Give each enclosed stone block, panel, reveal, and step its own synced watercolor shade wash."""
-    h, w = gray.shape
+    """Paint natural upper-left morning daylight and architectural watercolor shadows on the house facade."""
+    rng = np.random.default_rng(20271219)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     nx, ny = xx / w, yy / h
 
-    # Segment enclosed architectural blocks bounded by the crisp ink linework.
+    # 1. Unified sunlit warm ivory-cream limestone stucco with organic hand-painted watercolor grain.
+    n_broad = smooth_noise(rng, h, w, 6, 9, blur=20)
+    n_mid = smooth_noise(rng, h, w, 14, 21, blur=9)
+    n_fine = smooth_noise(rng, h, w, 36, 52, blur=2.8)
+    b_wash = smooth_steps(n_broad, levels=4, sharpness=9.0)
+    rim = wet_edge_rim(b_wash, gain=12.0)
+
+    # Diagonal morning sunlight streaming from upper-left across the facade.
+    sun = np.clip(1.0 - 0.52 * nx - 0.42 * ny, 0.0, 1.0)
+    beam = np.exp(-(((nx * 0.78 - ny * 0.48 - 0.14) / 0.34) ** 2))
+
+    # Sunlit warm cream-limestone base (#fcf8ec sunlit -> #f2e9d3 shaded).
+    img = np.zeros((h, w, 3), dtype=np.float32)
+    img[..., 0] = 247.0 + 7.0 * sun + 3.0 * beam
+    img[..., 1] = 241.0 + 9.0 * sun + 3.0 * beam
+    img[..., 2] = 224.0 + 13.0 * sun + 4.0 * beam
+
+    # Delicate cohesive warm stucco watercolor washes (no jarring off-hue blotches).
+    stucco_m = np.clip(0.16 + 0.34 * b_wash * (0.55 + 0.45 * (1.0 - sun)) + 0.10 * rim + 0.06 * n_fine, 0.0, 0.46)
+    c_stucco = np.array([235.0, 224.0, 198.0], dtype=np.float32)
+    img = img * (1.0 - stucco_m[..., None]) + c_stucco * stucco_m[..., None]
+
+    # 2. Subtle believable limestone block-to-block variation (+/-2.5% value within warm stone).
     open_wall = (gray > 205.0) & (~in_any_door)
     labels, n_labels = ndimage.label(open_wall)
-    if n_labels == 0:
-        return facade_bg
+    if n_labels > 0:
+        counts = np.bincount(labels.ravel())
+        block_delta = np.zeros(n_labels + 1, dtype=np.float32)
+        for lbl in range(1, n_labels + 1):
+            if 90 <= counts[lbl] <= 38000:
+                block_delta[lbl] = float(rng.uniform(-0.028, 0.024))
+        delta_map = block_delta[labels]
+        delta_soft = np.asarray(
+            Image.fromarray(((delta_map + 0.05) * 2550.0).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)),
+            dtype=np.float32,
+        ) / 2550.0 - 0.05
+        img = img * (1.0 + delta_soft[..., None])
 
-    # Harmonious architectural watercolor glaze tints (synced with fountain-watercolor.webp).
-    palette = np.array(
-        [
-            [252.0, 246.0, 224.0],  # sunlit pale cream-yellow
-            [244.0, 229.0, 189.0],  # warm buttercream limestone
-            [233.0, 211.0, 170.0],  # honey-ochre shaded stone
-            [244.0, 225.0, 215.0],  # warm blush-travertine arcade stone
-            [225.0, 236.0, 246.0],  # sky-lit pale blue-cream highlight
-            [238.0, 234.0, 212.0],  # soft sage-limestone stone
-        ],
-        dtype=np.float32,
-    )
+    # 3. Real architectural cast shadows (morning sun from upper-left casts cool-warm shadows down-and-right).
+    shadow = np.zeros((h, w), dtype=np.float32)
 
-    rng = np.random.default_rng(1912)
-    counts = np.bincount(labels.ravel())
-    ys_sum = np.bincount(labels.ravel(), weights=ny.ravel())
-    xs_sum = np.bincount(labels.ravel(), weights=nx.ravel())
-
-    block_tint = np.zeros((n_labels + 1, 3), dtype=np.float32)
-    block_alpha = np.zeros(n_labels + 1, dtype=np.float32)
-
-    for lbl in range(1, n_labels + 1):
-        area = int(counts[lbl])
-        # Skip tiny line specks or massive unenclosed background regions.
-        if area < 90 or area > 42000:
-            continue
-        cy = float(ys_sum[lbl] / area)
-        cx = float(xs_sum[lbl] / area)
-        # Choose harmonious watercolor shade by architectural zone (sky-lit top, warm yellow/blush mid, sandy steps).
-        if cy < 0.16:
-            choice = rng.choice([0, 4, 1], p=[0.42, 0.38, 0.20])
-            alpha = float(rng.uniform(0.24, 0.42))
-        elif cy > 0.87:
-            choice = rng.choice([2, 3, 1], p=[0.42, 0.34, 0.24])
-            alpha = float(rng.uniform(0.26, 0.42))
-        elif 0.18 <= cy <= 0.34 and (abs(cx - 0.20) < 0.12 or abs(cx - 0.80) < 0.12):
-            # Flanking lintel & upper wall panels: warm blush-travertine & honey limestone.
-            choice = rng.choice([3, 2, 1], p=[0.45, 0.35, 0.20])
-            alpha = float(rng.uniform(0.26, 0.44))
-        else:
-            # Rusticated piers, arch voussoirs, door reveals: stepped blocks of cream-yellow, ochre, blush, and sage.
-            choice = rng.choice([0, 1, 2, 3, 5], p=[0.24, 0.30, 0.22, 0.14, 0.10])
-            alpha = float(rng.uniform(0.20, 0.40))
-        block_tint[lbl] = palette[choice]
-        block_alpha[lbl] = alpha
-
-    tint_map = block_tint[labels]
-    alpha_map = block_alpha[labels]
-    # Add subtle wet-edge darkening along inner borders of tinted stone blocks.
-    dist = ndimage.distance_transform_edt(open_wall)
-    edge_pool = np.clip((3.5 - dist) / 3.5, 0.0, 1.0) * (alpha_map > 0.05) * 0.16
-    # Gently soften block masks by 1.2px so pigment kisses the ink lines organically like real watercolor.
-    alpha_soft = np.asarray(
-        Image.fromarray((np.clip(alpha_map, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1)),
+    # 3a. Soft directional drop-shadow directly from the drawing's actual architectural relief lines.
+    relief_lines = np.clip((220.0 - gray) / 140.0, 0.0, 1.0) * (~in_any_door)
+    shifted = np.zeros_like(relief_lines)
+    shifted[6:, 4:] = relief_lines[:-6, :-4]
+    relief_sh = np.asarray(
+        Image.fromarray((shifted * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5.5)),
         dtype=np.float32,
     ) / 255.0
+    shadow += 0.36 * relief_sh
 
-    out = facade_bg * (1.0 - alpha_soft[..., None]) + tint_map * alpha_soft[..., None]
-    pool_col = np.array([204.0, 184.0, 148.0], dtype=np.float32)
-    out = out * (1.0 - edge_pool[..., None]) + pool_col * edge_pool[..., None]
-    return np.clip(out, 0, 255)
+    # 3b. Overhanging upper cornice cast shadow (y=50..86).
+    shadow += 0.34 * np.clip((yy - 49.0) / 4.0, 0.0, 1.0) * np.clip((86.0 - yy) / 30.0, 0.0, 1.0)
+
+    # 3c. Diagonal shadows cast down-and-right by the 4 projecting fluted stone corbel brackets.
+    for bx in (42.0, 426.0, 836.0):
+        b_mask = (
+            np.clip((xx - bx) / 6.0, 0.0, 1.0)
+            * np.clip((bx + 44.0 - xx) / 34.0, 0.0, 1.0)
+            * np.clip((yy - 20.0) / 15.0, 0.0, 1.0)
+            * np.clip((228.0 - yy) / 36.0, 0.0, 1.0)
+        )
+        shadow += 0.28 * b_mask
+
+    # 3d. Shadows under left & right upper ledges (y=94..122) and sculpted window pediments (y=240..285).
+    for lx0, lx1 in ((76.0, 355.0), (850.0, 1130.0)):
+        in_bay = np.clip((xx - lx0) / 10.0, 0.0, 1.0) * np.clip((lx1 - xx) / 10.0, 0.0, 1.0)
+        shadow += 0.26 * in_bay * np.clip((yy - 92.0) / 4.0, 0.0, 1.0) * np.clip((124.0 - yy) / 26.0, 0.0, 1.0)
+        shadow += 0.34 * in_bay * np.clip((yy - 242.0) / 5.0, 0.0, 1.0) * np.clip((288.0 - yy) / 34.0, 0.0, 1.0)
+
+    # 3e. Deep recessed window/doorway stone reveals (top soffit & left inner jamb fall naturally into shade!).
+    for rx0, rx1, ry0, ry1 in ((110.0, 149.0, 276.0, 744.0), (886.0, 922.0, 274.0, 747.0)):
+        jamb = (
+            np.clip((xx - rx0) / 4.0, 0.0, 1.0)
+            * np.clip((rx1 - xx) / 4.0, 0.0, 1.0)
+            * np.clip((yy - ry0) / 6.0, 0.0, 1.0)
+            * np.clip((ry1 - yy) / 6.0, 0.0, 1.0)
+        )
+        shadow += 0.56 * jamb
+    for sx0, sx1, sy0, sy1 in ((112.0, 316.0, 278.0, 311.0), (888.0, 1094.0, 275.0, 313.0)):
+        soffit = (
+            np.clip((xx - sx0) / 4.0, 0.0, 1.0)
+            * np.clip((sx1 - xx) / 4.0, 0.0, 1.0)
+            * np.clip((yy - sy0) / 4.0, 0.0, 1.0)
+            * np.clip((sy1 - yy) / 5.0, 0.0, 1.0)
+        )
+        shadow += 0.52 * soffit
+
+    # 3f. Center arch inner stone reveal shadow (upper-left curve sits in recessed shade).
+    arch_dist = np.hypot((xx - SEAM_X) / 160.0, (yy - 332.0) / 160.0)
+    arch_recess = (
+        np.clip((arch_dist - 0.90) / 0.06, 0.0, 1.0)
+        * np.clip((1.12 - arch_dist) / 0.09, 0.0, 1.0)
+        * np.clip((338.0 - yy) / 24.0, 0.0, 1.0)
+        * np.clip((SEAM_X + 60.0 - xx) / 140.0, 0.0, 1.0)
+    )
+    shadow += 0.34 * arch_recess
+
+    # 3g. Foreground step vertical risers (alternating sunlit horizontal treads & shaded risers).
+    for y0, y1 in ((756.0, 777.0), (783.0, 796.0), (813.0, 832.0)):
+        riser = np.clip((yy - y0) / 2.5, 0.0, 1.0) * np.clip((y1 - yy) / 2.5, 0.0, 1.0)
+        shadow += 0.28 * riser
+
+    # Give the shadow wash soft watercolor organic edge variation so it looks brushed, never digital.
+    shadow = np.clip(shadow * (0.88 + 0.26 * n_mid), 0.0, 0.78)
+    # Plein-air cool daylight shadow color (#bfc7cf with subtle morning sky-bounce blue-taupe).
+    c_shadow = np.array([191.0, 199.0, 207.0], dtype=np.float32)
+    img = img * (1.0 - shadow[..., None]) + c_shadow * shadow[..., None]
+
+    # Sunlit highlights on the right inner window jambs & step treads catching direct morning light.
+    hi = np.zeros((h, w), dtype=np.float32)
+    for hx0, hx1 in ((289.0, 322.0), (1066.0, 1100.0)):
+        hi += 0.35 * np.clip((xx - hx0) / 4.0, 0.0, 1.0) * np.clip((hx1 - xx) / 6.0, 0.0, 1.0) * np.clip((yy - 305.0) / 15.0, 0.0, 1.0) * np.clip((745.0 - yy) / 15.0, 0.0, 1.0)
+    hi += 0.24 * np.clip((yy - 746.0) / 2.0, 0.0, 1.0) * np.clip((756.0 - yy) / 2.0, 0.0, 1.0)
+    c_sun_hi = np.array([255.0, 253.0, 245.0], dtype=np.float32)
+    img = img * (1.0 - np.clip(hi, 0, 0.45)[..., None]) + c_sun_hi * np.clip(hi, 0, 0.45)[..., None]
+
+    # Subtle airy daylight sky bounce along the very top balustrade.
+    top_air = np.clip((0.14 - ny) / 0.14, 0.0, 1.0) ** 1.4
+    c_air = np.array([236.0, 243.0, 248.0], dtype=np.float32)
+    img = img * (1.0 - (0.30 * top_air)[..., None]) + c_air * (0.30 * top_air)[..., None]
+
+    img *= tile_paper(h, w)
+    return np.clip(img, 0, 255)
 
 
-def olive_palette_from_luma(luma: np.ndarray, wash_blocks: np.ndarray, rim: np.ndarray) -> np.ndarray:
-    """Map luminance into layered olive-and-sage watercolor blocks of color shades."""
+def paint_window_glass(h: int, w: int) -> np.ndarray:
+    """Paint realistic daylight house window glass: pale morning sky reflection fading to interior shade."""
+    rng = np.random.default_rng(771219)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    ny = np.clip((yy - 310.0) / 295.0, 0.0, 1.0)
+    wash = smooth_noise(rng, h, w, 10, 16, blur=8)
+
+    # Upper panes reflect soft pale morning sky (#dbe8f2); lower panes show cool shaded house interior (#b8c4c9).
+    sky_refl = np.array([220.0, 233.0, 242.0], dtype=np.float32)
+    interior = np.array([183.0, 194.0, 198.0], dtype=np.float32)
+    glass = sky_refl * (1.0 - ny[..., None]) + interior * ny[..., None]
+
+    # Subtle diagonal morning sunlight reflection streaks across the glass panes.
+    diag = np.sin((xx * 0.038 + yy * 0.022))
+    glint = np.clip((diag - 0.42) / 0.58, 0.0, 1.0) ** 1.6 * (0.35 + 0.65 * (1.0 - ny))
+    glint_col = np.array([248.0, 251.0, 252.0], dtype=np.float32)
+    glass = glass * (1.0 - (0.48 * glint)[..., None]) + glint_col * (0.48 * glint)[..., None]
+
+    # Soft watercolor granulation inside the glass wash.
+    glass = glass * (0.95 + 0.09 * wash[..., None]) * tile_paper(h, w)
+    return np.clip(glass, 0, 255)
+
+
+def olive_palette_from_luma(luma: np.ndarray, light_grad: np.ndarray, wash: np.ndarray) -> np.ndarray:
+    """Map luminance into natural daylight-shaded olive-moss watercolor doors."""
     xp = np.array([0.00, 0.18, 0.36, 0.50, 0.66, 0.84, 1.00], dtype=np.float32)
-    rp = np.array([30.0, 50.0, 76.0, 99.0, 128.0, 172.0, 224.0], dtype=np.float32)
-    gp = np.array([39.0, 62.0, 90.0, 113.0, 142.0, 183.0, 230.0], dtype=np.float32)
-    bp = np.array([17.0, 28.0, 44.0, 62.0, 86.0, 128.0, 198.0], dtype=np.float32)
+    rp = np.array([32.0, 52.0, 79.0, 101.0, 127.0, 170.0, 224.0], dtype=np.float32)
+    gp = np.array([40.0, 64.0, 92.0, 114.0, 140.0, 180.0, 229.0], dtype=np.float32)
+    bp = np.array([18.0, 29.0, 46.0, 63.0, 84.0, 126.0, 198.0], dtype=np.float32)
 
-    # Distinct stepped watercolor light/mid/deep shade blocks + wet-edge pigment rims on the olive doors.
-    lum = np.clip(luma + (wash_blocks - 0.5) * 0.28 - rim * 0.10, 0.0, 1.0)
+    # Natural upper-left sunlit warmth -> lower-right architectural shade + soft watercolor brushwork.
+    lum = np.clip(luma + (light_grad - 0.5) * 0.14 + (wash - 0.5) * 0.09, 0.0, 1.0)
     r = np.interp(lum, xp, rp)
     g = np.interp(lum, xp, gp)
     b = np.interp(lum, xp, bp)
@@ -468,19 +505,17 @@ def build() -> None:
     olive_w = np.where(in_any_door, np.maximum(teal_strength, dark_in_door * 0.96), 0.0)
 
     # Smooth painterly wash variation for the olive doors.
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     rng = np.random.default_rng(19122027)
-    door_field = smooth_noise(rng, h, w, 10, 15, blur=7)
-    door_blocks = smooth_steps(door_field, levels=4, sharpness=13.0)
-    door_rim = wet_edge_rim(door_blocks, gain=15.0)
-    olive_rgb = olive_palette_from_luma(luma, door_blocks, door_rim) * tile_paper(h, w)
+    door_wash = smooth_noise(rng, h, w, 12, 18, blur=8)
+    door_light = np.clip(1.0 - 0.55 * (xx / w) - 0.45 * (yy / h), 0.0, 1.0)
+    olive_rgb = olive_palette_from_luma(luma, door_light, door_wash) * tile_paper(h, w)
 
-    # 1. Harmonious multi-watercolor wall with discrete architectural stone blocks & stepped washes.
-    facade_base = paint_harmonious_watercolor(h, w, seed=20271219)
-    facade_bg = paint_architectural_stone_blocks(facade_base, gray, in_any_door)
+    # 1. Natural upper-left morning daylight & architectural watercolor shadows on the house facade.
+    facade_bg = paint_natural_daylight_wall(h, w, gray, in_any_door)
     ink_alpha = np.clip((244.0 - gray) / 188.0, 0.0, 1.0) ** 0.92
 
     # Cleanly remove the old winged stone cartouche above the center arch for the Q & A floral oval crest.
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     old_wings = (xx >= 438) & (xx <= 784) & (yy >= 53) & (yy <= 156)
     old_medallion = (((xx - SEAM_X) / 82.0) ** 2 + ((yy - 115.0) / 58.0) ** 2) <= 1.0
     erase_mask = np.where(old_wings | old_medallion, 1.0, 0.0).astype(np.float32)
@@ -489,19 +524,17 @@ def build() -> None:
         dtype=np.float32,
     ) / 255.0
     ink_alpha = ink_alpha * (1.0 - erase_soft)
-    # Paint clean continuous wash across the erased cartouche zone so no stale stone-block boundaries remain.
-    facade_bg = facade_bg * (1.0 - erase_soft[..., None]) + facade_base * erase_soft[..., None]
+    # Keep the natural cornice overhang shadow intact across the top of the erased cartouche zone.
+    clean_wall = paint_natural_surround(h, w, seed=20271221)
+    cornice_sh = 0.34 * np.clip((yy - 49.0) / 4.0, 0.0, 1.0) * np.clip((86.0 - yy) / 30.0, 0.0, 1.0)
+    clean_wall = clean_wall * (1.0 - cornice_sh[..., None]) + np.array([191.0, 199.0, 207.0], dtype=np.float32) * cornice_sh[..., None]
+    facade_bg = facade_bg * (1.0 - erase_soft[..., None]) + clean_wall * erase_soft[..., None]
 
-    ink_col = np.array([86.0, 74.0, 56.0], dtype=np.float32)
+    ink_col = np.array([82.0, 74.0, 62.0], dtype=np.float32)  # natural warm sepia-charcoal architectural ink
     facade_rgb = facade_bg * (1.0 - ink_alpha[..., None]) + ink_col * ink_alpha[..., None]
 
-    # 2. Luminous sunlit cream-sky frosted glass for the two flanking side doors.
-    sheen = 0.5 + 0.5 * np.sin((xx * 0.025 + yy * 0.018))
-    glass_rgb = np.zeros((h, w, 3), dtype=np.float32)
-    glass_rgb[..., 0] = 247.0 + 4.0 * sheen
-    glass_rgb[..., 1] = 245.0 + 4.0 * sheen
-    glass_rgb[..., 2] = 236.0 + 6.0 * sheen
-    glass_rgb *= tile_paper(h, w)
+    # 2. Natural daylight house window glass (morning sky reflection + cool shaded interior depth).
+    glass_rgb = paint_window_glass(h, w)
 
     in_side_win = np.zeros((h, w), dtype=bool)
     for x0, y0, x1, y1 in SIDE_WINDOWS:
@@ -524,7 +557,7 @@ def build() -> None:
     center_glass_alpha = np.where(yy >= 608, 1.0, center_glass_alpha)
 
     # --- Export frame.webp ---
-    # Softly feather outer 26px to alpha=0 so the facade blends organically onto the synced wall-bg.webp.
+    # Softly feather outer 26px to alpha=0 so the facade blends organically onto the sunlit wall-bg.webp.
     frame_alpha = np.ones((h, w), dtype=np.float32)
     frame_alpha = np.where(in_swing_hole, 0.0, frame_alpha)
     frame_alpha = np.where(in_fanlight, center_glass_alpha, frame_alpha)
@@ -548,8 +581,8 @@ def build() -> None:
 
     frame_im.save(OUT / "frame.webp", "WEBP", quality=88, method=6)
 
-    # --- Export wall-bg.webp (synced multi-watercolor ambient surround behind the facade) ---
-    wall_arr = paint_harmonious_watercolor(960, 1440, seed=19122028).astype(np.uint8)
+    # --- Export wall-bg.webp (clean sunlit ivory-limestone watercolor surround behind the facade) ---
+    wall_arr = paint_natural_surround(960, 1440, seed=19122028).astype(np.uint8)
     Image.fromarray(wall_arr, mode="RGB").save(OUT / "wall-bg.webp", "WEBP", quality=84, method=6)
 
     # --- Export door-left.webp and door-right.webp ---
