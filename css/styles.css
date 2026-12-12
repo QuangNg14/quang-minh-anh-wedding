@@ -8,7 +8,7 @@
   --blush-mid: #dfbac5;
   --sage-mist: #ecefe3;
   --wall: #faf6ee;
-  --intro-wall: #f7e2e8;
+  --intro-wall: #f6f0de;
 
   --olive: #5f6b3a;
   --olive-mid: #6d7846;
@@ -343,7 +343,7 @@ a { color: inherit; }
   z-index: 50;
   overflow: hidden;
   cursor: pointer;
-  transition: opacity 0.9s ease 3s;
+  transition: opacity 1.15s ease 1.95s;
 }
 .no-js .intro, .intro-done .intro { display: none; }
 .intro-active body { overflow: hidden; }
@@ -356,9 +356,6 @@ a { color: inherit; }
   align-items: center;
   justify-content: center;
   height: 100%;
-  transform-origin: var(--ox, 50%) var(--oy, 50%);
-  transition: transform 2.85s cubic-bezier(0.5, 0.03, 0.2, 1) 1s;
-  will-change: transform;
 }
 
 .intro__door {
@@ -396,7 +393,7 @@ a { color: inherit; }
   width: 23.9%;
   height: 67.8%;
   border-radius: 50% 50% 0 0 / 26% 26% 0 0;
-  background: radial-gradient(65% 58% at 50% 42%, #fffafc, #f7e8ec 72%, #f2dce2 100%);
+  background: radial-gradient(65% 58% at 50% 42%, #fffef8, #f7f1dd 72%, #efe5c8 100%);
   pointer-events: none;
   transition: opacity 0.9s ease 0.25s;
 }
@@ -455,7 +452,6 @@ a { color: inherit; }
 .intro.is-opening .intro__door:focus-visible { outline: none; }
 .intro.is-opening .intro__door:focus-visible::after { display: none; }
 .intro.is-opening .intro__glow { opacity: 0; }
-.intro.is-opening .intro__stage { transform: scale(var(--push, 4)); }
 .intro.is-opening .intro__leaf--left { transform: rotateY(116deg); }
 .intro.is-opening .intro__leaf--right { transform: rotateY(-116deg); }
 
@@ -494,9 +490,9 @@ main > section:not(.entrance), .footer {
   position: absolute;
   inset: 0;
   background: var(--paper) var(--portrait, url(../assets/photos/fountain-watercolor.webp)) center 73% / cover no-repeat;
-  transform-origin: 50% 72%;
-  transform: scale(1.065);
-  transition: transform 4.2s var(--ease-lux) 0.3s;
+  transform-origin: 50% 68%;
+  transform: scale(1);
+  transition: transform 4.2s var(--ease-lux) 0.25s;
 }
 .photo-edition { --portrait: url(../assets/photos/fountain-photo.webp); }
 .entrance__veil {
@@ -571,7 +567,7 @@ main > section:not(.entrance), .footer {
 .explore__note { max-width: 46ch; margin: 0.8rem auto 1.8rem; text-align: center; }
 
 .js:not(.intro-done) .entrance__art { will-change: transform; }
-.js:not(.intro-done):not(.is-revealed) .entrance__art { transform: scale(1); }
+.js:not(.intro-done):not(.is-revealed) .entrance__art { transform: scale(1.22); }
 .js:not(.intro-done):not(.is-revealed) .entrance__header > *,
 .js:not(.intro-done):not(.is-revealed) .hero__note,
 .js:not(.intro-done):not(.is-revealed) .entrance__response { opacity: 0; }

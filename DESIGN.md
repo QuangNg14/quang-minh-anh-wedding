@@ -29,7 +29,7 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 
 ## Components
 
-- **Architectural Doors:** Three-door Beaux-Arts wrought-iron facade (`frame.webp`) in our olive-moss green over a bright blush-pink watercolor wash (`--intro-wall: #f7e2e8`). Wide screens show all three doors; narrow portrait phones frame the center arched main door only. The two olive center door leaves (`door-left.webp`, `door-right.webp`) swing inward below the fixed fanlight transom. The only caption is a clickable “Save the date” with a fine right arrow below the facade.
+- **Architectural Doors:** Three-door Beaux-Arts wrought-iron facade (`frame.webp`) in our olive-moss green over a warm pale-yellow limestone watercolor wash (`--intro-wall: #f6f0de`), crowned above the center arch by an olive-and-pink watercolor floral oval crest with intertwined **Q & A** letters. Wide screens show all three doors; narrow portrait phones frame the center arched main door only. The two olive center door leaves (`door-left.webp`, `door-right.webp`) swing inward below the fixed fanlight transom while the facade stays put and the fountain portrait zooms smoothly out. The only caption is a clickable “Save the date” with a fine right arrow below the facade.
 - **Portrait:** Watercolor by default, with the original photographic treatment available at `?art=photo`. The names, place and date belong on the portrait, not on the doors.
 - **Interactive Envelope:** An olive-green cotton cover, bronze `AQ` seal and burgundy foliage lining without roses. The envelope rises, pauses, then slowly opens to a scrollable letter topped by the same heart lockets. A confirmed save leads to the section menu.
 - **Music:** The vinyl drawer contains the official Spotify player for Elvis Presley's *"Can't Help Falling in Love"*. A licensed `MUSIC_SRC` enables background playback on the door gesture and a separate one-click off control. Without one, guests choose Listen and press Play in Spotify.
@@ -37,7 +37,7 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 
 ## Motion
 
-- Clicking anywhere on the doors swings the leaves inward and glides into the portrait. “Save the Date” writes from left to right while the remaining lettering comes forward. The envelope is not part of this reveal.
+- Clicking anywhere on the doors swings the center olive leaves inward while the facade stays stationary and the fountain portrait behind them zooms smoothly out (`scale(1.22)` to `scale(1)`). “Save the Date” writes from left to right while the remaining lettering comes forward. The envelope is not part of this reveal.
 - The top bar `Doors` control smoothly brings the closed doors back without reloading; the envelope toggles open and closed repeatedly via a 3D flap rotation paired with a `grid-template-rows` slot expansion and vertical slide.
 - `prefers-reduced-motion: reduce` replaces 3D swings, sweeps, drawer slide-in, and vinyl spin with clean fades.
 - Seamless toroidal `paper.webp` provides cotton grain without tiling seams; animated assets ship as WebP bitmaps for smooth mobile compositing.

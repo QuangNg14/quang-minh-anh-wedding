@@ -50,7 +50,7 @@ With no endpoint, the button opens the guest’s native share sheet, or copies a
 
 ## Art and photos
 
-- `python scripts/build_facade_doors.py` builds the responsive 3-door olive-green Beaux-Arts architectural facade over bright blush-pink watercolor (`assets/art/frame.webp`, `door-left.webp`, `door-right.webp`) from `_private/originals/opera-doors.jpg`.
+- `python scripts/build_facade_doors.py` builds the responsive 3-door olive-green Beaux-Arts architectural facade over pale-yellow limestone watercolor with the intertwined Q & A floral oval crest (`assets/art/frame.webp`, `door-left.webp`, `door-right.webp`) from `_private/originals/opera-doors.jpg`.
 - `scripts/draw_art.py` generates the botanical envelope, seal, garland, lace border, stamp, and seamless cotton paper texture. The hero uses the couple’s fountain photograph rather than the lake-and-tower illustration.
 - `python scripts/paint_fountain.py` rebuilds both portrait editions from `_private/notion-review/background.jpg` using Pillow, without copying original metadata.
 - `scripts/optimize_photos.py` resizes, warm-grades, and strips metadata from the couple's photos (`_private/originals/` -> `assets/photos/`).

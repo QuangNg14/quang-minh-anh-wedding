@@ -26,7 +26,6 @@ function showIntro() {
   root.classList.add('intro-active');
   intro.classList.remove('is-opening');
   intro.classList.add('is-returning');
-  intro.querySelector('.intro__stage').style.removeProperty('--push');
   main.inert = true;
   topbar.inert = true;
   opening = false;
@@ -42,23 +41,6 @@ function finishIntro() {
   topbar.inert = false;
 }
 
-// Smallest zoom placing every viewport corner inside the open center doorway below the fanlight of frame.webp (1222x832).
-function pushScale(stage) {
-  const door = doorBtn.getBoundingClientRect();
-  const k = door.width / 1222;
-  const left = door.left + 466 * k;
-  const right = door.left + 749 * k;
-  const top = door.top + 331 * k;
-  const bottom = door.top + 745 * k;
-  const cx = (left + right) / 2;
-  const oy = (top + bottom) / 2;
-  const sx = Math.max(cx / Math.max(1, cx - left), (innerWidth - cx) / Math.max(1, right - cx));
-  const sy = Math.max(oy / Math.max(1, oy - top), (innerHeight - oy) / Math.max(1, bottom - oy));
-  stage.style.setProperty('--ox', `${cx}px`);
-  stage.style.setProperty('--oy', `${oy}px`);
-  return (Math.max(1, sx, sy) * 1.04).toFixed(3);
-}
-
 function openDoors({ immediate = false } = {}) {
   if (opening && !immediate) return;
   opening = true;
@@ -71,14 +53,12 @@ function openDoors({ immediate = false } = {}) {
     return;
   }
   music.enter();
-  const stage = $('.intro__stage', intro);
-  stage.style.setProperty('--push', pushScale(stage));
   intro.classList.add('is-opening');
   root.classList.add('is-revealed');
   openTimer = window.setTimeout(() => {
     finishIntro();
     main.focus({ preventScroll: true });
-  }, reduceMotion.matches ? 450 : 4050);
+  }, reduceMotion.matches ? 450 : 3200);
 }
 
 intro.addEventListener('click', () => openDoors());
@@ -211,7 +191,8 @@ rsvpForm.addEventListener('submit', async (e) => {
       return;
     }
     submitBtn.textContent = 'Sending…';
-    const body = new FormData();
+    // URLSearchParams sends application/x-www-form-urlencoded (no CORS preflight, populates Apps Script event.parameter).
+    const body = new URLSearchParams();
     body.set('name', name);
     body.set('address', address);
     if (contact) body.set('contact', contact);

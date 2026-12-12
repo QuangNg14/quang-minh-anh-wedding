@@ -9,7 +9,8 @@ export default {
     if (new URL(request.url).pathname !== '/invitations') return reply(404);
     if (request.method !== 'POST') return reply(405);
     if (request.headers.get('Origin') !== site) return reply(403);
-    if (!request.headers.get('Content-Type')?.startsWith('multipart/form-data;')) return reply(415);
+    const ct = request.headers.get('Content-Type') || '';
+    if (!ct.startsWith('application/x-www-form-urlencoded') && !ct.startsWith('multipart/form-data;')) return reply(415);
     if (Number(request.headers.get('Content-Length')) > 16384) return reply(413);
 
     let fields;

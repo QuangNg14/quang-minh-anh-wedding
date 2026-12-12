@@ -107,7 +107,9 @@ class GuestMotion(unittest.TestCase):
         endpoint = self.url + "fixture-invitations"
         def config(route):
             source = (Path(__file__).resolve().parents[1] / "js" / "config.js").read_text(encoding="utf-8")
-            route.fulfill(content_type="text/javascript", body=source.replace("RSVP_ENDPOINT = ''", f"RSVP_ENDPOINT = '{endpoint}'"))
+            import re
+            body = re.sub(r"RSVP_ENDPOINT = '[^']*'", f"RSVP_ENDPOINT = '{endpoint}'", source)
+            route.fulfill(content_type="text/javascript", body=body)
         page.route("**/js/config.js", config)
         captured = []
         def save(route):
@@ -127,7 +129,7 @@ class GuestMotion(unittest.TestCase):
         destination = page.locator('#menu a[href="#schedule"]')
         expect(destination).to_be_visible()
         self.assertGreaterEqual(destination.bounding_box()["height"], 44)
-        self.assertIn("name@example.org", captured[-1])
+        self.assertIn("name%40example.org", captured[-1])
         destination.click()
         expect(page.locator("#menu")).to_be_hidden()
         self.assertTrue(page.url.endswith("#schedule"))
