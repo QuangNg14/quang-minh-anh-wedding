@@ -2,7 +2,7 @@
 
 The wedding website for Quang and Minh Anh. It is a static site (plain HTML, CSS, and ES modules) with no runtime dependencies.
 
-The lace doors and the small **Save the date →** control beneath them open onto a fountain portrait. The save the date is for **18–19 December 2027**; the ceremony, countdown, and calendar event are on **19 December**. The rose-free envelope carries the same twin heart lockets as the portrait. Guests can share names, a postal address and an optional international contact, not an attendance RSVP.
+The doors part onto a fountain portrait, followed by a handwritten **Save The Date** and the wedding details. The save the date is for **18–19 December 2027**; the ceremony, countdown, and calendar event are on **19 December**. Guests click the envelope to bring the form fully into view. After the receiver confirms that their details were saved, the letter returns to its envelope. This is for mailing invitations, not attendance RSVPs.
 
 ## Run it locally
 

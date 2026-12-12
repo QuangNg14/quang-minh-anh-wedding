@@ -30,9 +30,10 @@ function showIntro() {
   doorBtn.focus({ preventScroll: true });
 }
 
-function finishIntro() {
+function finishIntro(skip = false) {
   root.classList.add('intro-done');
-  root.classList.remove('intro-active', 'is-revealed');
+  root.classList.remove('intro-active');
+  if (skip) root.classList.remove('is-revealed');
   intro.classList.remove('is-returning');
   main.inert = false;
   topbar.inert = false;
@@ -45,7 +46,7 @@ async function openDoors({ immediate = false } = {}) {
   const run = ++revealRun;
   intro.classList.remove('is-returning');
   if (immediate) {
-    finishIntro();
+    finishIntro(true);
     return;
   }
   playOnFirstEntry();
@@ -59,6 +60,7 @@ async function openDoors({ immediate = false } = {}) {
 intro.addEventListener('click', () => openDoors());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && root.classList.contains('intro-active')) openDoors({ immediate: true });
+  else if (e.key === 'Escape' && !document.querySelector('dialog[open]')) root.classList.remove('is-revealed');
 });
 
 $('.doors-btn').addEventListener('click', showIntro);
@@ -96,38 +98,53 @@ const letter = $('#address-dialog');
 const envelope = $('.envelope', letter);
 const letterSheet = $('#invite-card');
 const letterControls = $$('[aria-controls="invite-card"]', letter);
+const dismiss = $('.letter__dismiss', letter);
+let letterVisit = 0;
 let returnFocus;
 
 function setEnvelopeOpen(open) {
   envelope.dataset.open = String(open);
   letterSheet.setAttribute('aria-hidden', String(!open));
   letterSheet.inert = !open;
-  for (const el of letterControls) el.setAttribute('aria-expanded', String(open));
+  for (const el of letterControls) {
+    el.setAttribute('aria-expanded', String(open));
+    el.inert = open || envelope.hasAttribute('data-returning');
+  }
+}
+
+function resetEnvelope() {
+  if (envelope.hasAttribute('data-returning')) {
+    rsvpForm.reset();
+    delete envelope.dataset.returning;
+  }
+  setEnvelopeOpen(false);
 }
 
 function presentLetter(trigger) {
   if (letter.open) return;
+  letterVisit++;
   returnFocus = menu.contains(trigger) ? menuBtn : trigger;
   if (menu.open) menu.close();
-  setEnvelopeOpen(false);
+  resetEnvelope();
+  for (const field of addressFields) field.readOnly = false;
   letter.showModal();
   letter.scrollTop = 0;
 }
 
-envelope.addEventListener('click', (event) => {
-  if (envelope.dataset.open === 'false') {
-    setEnvelopeOpen(true);
-    $('.rsvp-card', letter).focus({ preventScroll: true });
-  } else if (event.target.closest('.envelope__flap')) {
-    setEnvelopeOpen(false);
-    $('.seal', letter).focus({ preventScroll: true });
-  }
+envelope.addEventListener('click', () => {
+  if (envelope.dataset.open === 'true' || envelope.hasAttribute('data-returning')) return;
+  setEnvelopeOpen(true);
+  $('.rsvp-card', letter).focus({ preventScroll: true });
 });
-$('.letter__dismiss', letter).addEventListener('click', () => letter.close());
-letter.addEventListener('click', e => { if (e.target === letter) letter.close(); });
+function dismissLetter() {
+  letter.close();
+  returnFocus?.focus({ preventScroll: true });
+}
+dismiss.addEventListener('click', dismissLetter);
+letter.addEventListener('click', e => { if (e.target === letter) dismissLetter(); });
+letter.addEventListener('cancel', e => { e.preventDefault(); dismissLetter(); });
 letter.addEventListener('close', () => {
-  setEnvelopeOpen(false);
-  if (!menu.open && !root.classList.contains('intro-active')) returnFocus?.focus({ preventScroll: true });
+  if (!letter.open) resetEnvelope();
 });
 for (const link of $$('.js-open-letter-link')) {
   link.addEventListener('click', e => { e.preventDefault(); presentLetter(link); });
@@ -142,19 +159,25 @@ const rsvpError = $('.rsvp-error', rsvpForm);
 const submitBtn = $('.rsvp-submit', rsvpForm);
 const copyBtn = $('.address-copy', rsvpForm);
 const help = $('#address-help');
+const addressFields = $$('input, textarea', rsvpForm);
 // Retire the old local-only preview without reading or transmitting its guest data.
 try { localStorage.removeItem('minh_anh_quang_rsvp_v2'); } catch (error) {
   if (error.name !== 'SecurityError') throw error;
 }
 const submitLabel = submitBtn.textContent;
 copyBtn.hidden = Boolean(RSVP_ENDPOINT || !navigator.share || !navigator.clipboard?.writeText);
-help.textContent = RSVP_ENDPOINT ? 'We’ll use these details only to send you your invitation.' :
+const deliveryNote = RSVP_ENDPOINT ? 'We’ll use these details only to send you your invitation.' :
   (navigator.share ? 'Direct collection isn’t connected. This opens a private message for you to send to either of us.' :
     'Direct collection isn’t connected. This copies your details so you can send them to either of us privately.');
+help.textContent = deliveryNote;
 
 rsvpForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (submitBtn.disabled || !letter.open || envelope.dataset.open !== 'true') return;
+  const visit = letterVisit;
+  const current = () => letter.open && letterVisit === visit;
   rsvpError.hidden = true;
+  help.textContent = deliveryNote;
   const name = rsvpForm.elements.name.value.trim();
   const address = rsvpForm.elements.address.value.trim();
   const contact = rsvpForm.elements.contact.value.trim();
@@ -173,15 +196,17 @@ rsvpForm.addEventListener('submit', async (e) => {
   }
 
   submitBtn.disabled = true;
+  copyBtn.disabled = true;
+  for (const field of addressFields) field.readOnly = true;
   try {
     if (!RSVP_ENDPOINT) {
       const text = `Our wedding invitation details:\n${name}\n${address}${contact ? `\nPreferred contact: ${contact}` : ''}`;
       if (navigator.share && e.submitter !== copyBtn) {
         await navigator.share({ text });
-        help.textContent = 'If you sent the message to either of us, you’re all set. Nothing is stored on this page.';
+        if (current()) help.textContent = 'If you sent the message to either of us, you’re all set. Nothing is stored on this page.';
       } else {
         await navigator.clipboard.writeText(text);
-        help.textContent = 'Copied, not sent. Paste the address into your private chat with Quang or Minh Anh and press Send.';
+        if (current()) help.textContent = 'Copied, not sent. Paste the address into your private chat with Quang or Minh Anh and press Send.';
       }
       return;
     }
@@ -193,11 +218,20 @@ rsvpForm.addEventListener('submit', async (e) => {
     if (contact) body.set('contact', contact);
     const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body, signal: AbortSignal.timeout(15000) });
     if (!res.ok || (await res.json()).ok !== true) throw new Error('Unconfirmed submission');
-    rsvpForm.reset();
-    if (letter.open) letter.close();
-    if (root.classList.contains('intro-active')) openDoors({ immediate: true });
+    help.textContent = 'Your earlier details were received. Send again only if you’re making a correction.';
+    if (!current()) {
+      if (letterVisit === visit) rsvpForm.reset();
+      return;
+    }
+    dismiss.focus({ preventScroll: true });
+    envelope.dataset.returning = '';
+    setEnvelopeOpen(false);
+    await Promise.allSettled(envelope.getAnimations({ subtree: true }).map(animation => animation.finished));
+    if (!current()) return;
+    letter.close();
     openMenu(true);
   } catch (error) {
+    if (letterVisit !== visit) return;
     if (!RSVP_ENDPOINT && error.name === 'AbortError') {
       help.textContent = copyBtn.hidden ? 'Nothing was sent. You can try sharing again.' :
         'Nothing was sent. Try sharing again, or copy your address for a message.';
@@ -208,6 +242,8 @@ rsvpForm.addEventListener('submit', async (e) => {
     rsvpError.hidden = false;
   } finally {
     submitBtn.disabled = false;
+    copyBtn.disabled = false;
+    for (const field of addressFields) field.readOnly = false;
     submitBtn.textContent = submitLabel;
   }
 });

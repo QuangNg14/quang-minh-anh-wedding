@@ -352,17 +352,19 @@ a { color: inherit; }
 @keyframes intro-return { from { opacity: 0; } to { opacity: 1; } }
 
 .intro__stage {
+  --fh: max(100vh, calc(100vw / var(--frame-ratio)));
+  --passage: 7;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 100%;
+  transform-origin: 50% calc(50% + var(--fh) * .17);
 }
 
 /* Full-bleed edge-to-edge 3-door villa facade with zero left/right margin on desktop. */
 .intro__door {
-  --fh: max(100vh, calc(100vw / var(--frame-ratio)));
   position: relative;
   z-index: 1;
   flex: none;
@@ -377,7 +379,7 @@ a { color: inherit; }
   -webkit-tap-highlight-color: transparent;
 }
 @supports (height: 100svh) {
-  .intro__door { --fh: max(100svh, calc(100vw / var(--frame-ratio))); }
+  .intro__stage { --fh: max(100svh, calc(100vw / var(--frame-ratio))); }
 }
 .intro__door:focus-visible { outline: 2px solid var(--rose-red); outline-offset: -4px; }
 .intro__enter {
@@ -401,19 +403,22 @@ a { color: inherit; }
 .intro__enter:hover { background: rgb(250 246 238 / 0.98); }
 .intro.is-opening .intro__enter { opacity: 0; }
 
-/* Full-bleed sky-to-stone watercolor fallback surround with an evenodd cutout at the center doorway. */
+/* Keep the painted surround no larger than the visible gate or viewport during the camera move. */
 .intro__surround {
   position: absolute;
-  left: -300%;
-  top: -200%;
-  width: 700%;
-  height: 500%;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: max(100%, 100vh);
+  transform: translateY(-50%);
   z-index: 0;
   background: var(--intro-wall) url(../assets/art/wall-bg.webp) 50% 50% / cover no-repeat;
   clip-path: polygon(
     evenodd,
     0 0, 100% 0, 100% 100%, 0 100%, 0 0,
-    48.821% 46.652%, 51.136% 46.652%, 51.136% 57.570%, 48.821% 57.570%, 48.821% 46.652%
+    41.746% calc(50% - var(--fh) * .1674), 57.96% calc(50% - var(--fh) * .1674),
+    57.96% calc(50% + var(--fh) * .3785), 41.746% calc(50% + var(--fh) * .3785),
+    41.746% calc(50% - var(--fh) * .1674)
   );
   pointer-events: none;
 }
@@ -444,7 +449,7 @@ a { color: inherit; }
   z-index: 2;
   height: 42.111%;
   backface-visibility: visible;
-  transition: transform 2.85s cubic-bezier(0.32, 0.04, 0.16, 1) 0.06s;
+  transition: transform 4.1s cubic-bezier(.48,.02,.5,.98) .12s;
   will-change: transform;
 }
 .intro__leaf--left { --art: url(../assets/art/door-left.webp); left: 41.746%; width: 8.254%; transform-origin: 0 50%; }
@@ -452,17 +457,17 @@ a { color: inherit; }
 
 /* On portrait tablets (768px+), keep all 3 doors edge-to-edge without clipping the flanking doors. */
 @media (min-width: 48rem) and (max-aspect-ratio: 1/1) {
-  .intro__door { --fh: min(100vh, calc(100vw / 1.228)); }
+  .intro__stage { --fh: min(100vh, calc(100vw / 1.228)); }
   @supports (height: 100svh) {
-    .intro__door { --fh: min(100svh, calc(100vw / 1.228)); }
+    .intro__stage { --fh: min(100svh, calc(100vw / 1.228)); }
   }
 }
 
 /* On narrow portrait phones, zoom into the center arched main door + urns only while hiding the flanking side doors. */
 @media (max-width: 47.99rem) and (max-aspect-ratio: 1/1) {
-  .intro__door { --fh: max(100vh, calc(100vw / 0.56)); }
+  .intro__stage { --fh: max(100vh, calc(100vw / 0.56)); --passage: 3.3; }
   @supports (height: 100svh) {
-    .intro__door { --fh: max(100svh, calc(100vw / 0.56)); }
+    .intro__stage { --fh: max(100svh, calc(100vw / 0.56)); }
   }
   /* Feather the flanking side-door bays cleanly so short toolbar phones and portrait mid-sizes show only the center door. */
   .intro__frame {
@@ -488,9 +493,14 @@ a { color: inherit; }
   .intro:not(.is-opening) .intro__door:hover .intro__leaf--right { transform: rotateY(-7deg); }
 }
 
-.intro.is-opening { animation: gate-reveal 3.4s both; pointer-events: none; }
+.intro.is-opening { animation: gate-reveal 4.7s both; pointer-events: none; }
+.intro.is-opening .intro__stage { animation: gate-passage 4.7s both; }
+@keyframes gate-passage {
+  0%, 32% { transform: none; animation-timing-function: cubic-bezier(.68,0,.8,.25); }
+  100% { transform: scale(var(--passage)); }
+}
 @keyframes gate-reveal {
-  0%, 40% { opacity: 1; animation-timing-function: ease-in-out; }
+  0%, 84% { opacity: 1; animation-timing-function: ease-in-out; }
   100% { opacity: 0; }
 }
 .intro.is-opening .intro__door:focus-visible { outline: none; }
@@ -502,11 +512,12 @@ a { color: inherit; }
 /* ------------------------------------------------------------ main stationery column */
 
 main {
+  --paper-edge: 0 0 0 1px rgb(95 107 58 / 0.16), 0 40px 90px -30px rgb(52 61 27 / 0.45);
   position: relative;
   max-width: var(--col);
   margin-inline: auto;
   background: var(--ivory);
-  box-shadow: 0 0 0 1px rgb(95 107 58 / 0.16), 0 40px 90px -30px rgb(52 61 27 / 0.45);
+  box-shadow: var(--paper-edge);
   overflow: clip;
 }
 main:focus { outline: none; }
@@ -561,14 +572,17 @@ main > section:not(.entrance), .footer {
 }
 .hero__lockets { display: block; width: clamp(2.55rem, 5svh, 3.6rem); height: auto; margin: 0 auto 0.06rem; }
 .hero__title {
+  --pen-start: 4.2s;
+  --last-stroke: 3.24s;
+  --last-duration: .22s;
   font-family: var(--calligraphy);
   font-size: clamp(1.95rem, min(4.8svh, 9.6vw), 3.1rem);
   line-height: 1.15;
   white-space: nowrap;
-  padding: 0.16em 0.38em;
-  margin-block: -0.16em;
   color: var(--olive-deep);
 }
+.handwriting { display: block; width: min(7.7em, 90vw); height: auto; margin: auto; overflow: visible; }
+.handwriting__ink { fill: currentColor; }
 .hero__names {
   margin-top: 0.1rem;
   font-family: var(--smallcaps);
@@ -635,34 +649,52 @@ main > section:not(.entrance), .footer {
 .explore__note { max-width: 46ch; margin: 0.8rem auto 1.8rem; text-align: center; }
 
 .intro-active:not(.is-revealed) .entrance__scene { transform: scale(1.22); }
-.is-revealed .entrance__scene { animation: portrait-reveal 3.4s cubic-bezier(.42,0,.22,1) both; }
+.is-revealed .entrance__scene { animation: portrait-reveal 4.7s cubic-bezier(.42,0,.22,1) backwards; }
 @keyframes portrait-reveal {
   0%, 8% { transform: scale(1.22); }
   100% { transform: none; }
 }
 .intro-active:not(.is-revealed) .entrance__header { opacity: 0; }
 .intro-active .entrance__response { visibility: hidden; }
-.is-revealed .hero__title {
-  -webkit-mask: linear-gradient(90deg, #000 42%, transparent 58%) 100% 0 / 250% 100% no-repeat;
-  mask: linear-gradient(90deg, #000 42%, transparent 58%) 100% 0 / 250% 100% no-repeat;
-  animation: write 1.3s ease-in-out 1.55s both;
+.is-revealed .handwriting__ink {
+  animation: finish-ink calc(var(--pen-start) + var(--last-stroke) + var(--last-duration)) step-end backwards;
+}
+@keyframes finish-ink {
+  from { mask: url('#pen-trail'); }
+  to { mask: none; }
+}
+.is-revealed #pen-trail path {
+  stroke-dasharray: 1.04 1.04;
+  animation: pen-stroke var(--take) linear calc(var(--pen-start) + var(--at)) backwards;
+}
+@keyframes pen-stroke {
+  from { stroke-dashoffset: 1.04; }
+  to { stroke-dashoffset: 0; }
 }
 .is-revealed .entrance__header > :not(.hero__title) {
-  animation: fade 1s ease-in-out 1.95s both;
+  animation: detail-arrival .95s ease-out var(--appear, 6.9s) backwards;
 }
-.intro-done .entrance__response { animation: link-arrival .25s ease-out; }
-@keyframes link-arrival { from { opacity: .7; } to { opacity: 1; } }
-
-@keyframes write {
-  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
-  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+.hero__names { --appear: 7.65s; }
+.hero__meta { --appear: 7.9s; }
+.hero__place { --appear: 8.15s; }
+.hero__note { --appear: 8.4s; }
+@keyframes detail-arrival {
+  from { opacity: 0; transform: translateY(.22em) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+.is-revealed .entrance__response { animation: link-arrival .65s ease-out 8.8s backwards; }
+@keyframes link-arrival {
+  from { visibility: hidden; opacity: 0; }
+  to { visibility: visible; opacity: 1; }
 }
 
-/* ------------------------------------------------------------ Olive Cover + Rose-Red Interior Envelope (Card slides UP out of pocket!) */
+
+/* ------------------------------------------------------------ Address letter */
 
 .letter {
-  --env-w: min(90vw, 29rem);
+  --env-w: min(90vw, 29rem, 110dvh);
   --env-h: calc(var(--env-w) * 0.62);
+  --paper-w: min(calc(100% - 1rem), 40rem);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -670,19 +702,20 @@ main > section:not(.entrance), .footer {
   height: 100%;
   max-height: none;
   margin: 0;
-  padding: 3.5rem 0 1.25rem;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink);
   overflow: hidden auto;
+  scroll-padding-block: 3.75rem 1rem;
   overscroll-behavior: contain;
 }
-.letter[open] { display: flex; flex-direction: column; }
+.letter[open] { display: block; }
 .letter::backdrop { background: rgb(50 42 32 / 0.64); }
 .letter__dismiss {
   position: fixed;
   top: max(0.6rem, env(safe-area-inset-top));
-  right: max(0.75rem, calc((100vw - var(--env-w)) / 2));
+  right: max(0.65rem, env(safe-area-inset-right), calc((100vw - 40rem) / 2));
   z-index: 8;
   width: 2.75rem;
   height: 2.75rem;
@@ -693,32 +726,36 @@ main > section:not(.entrance), .footer {
   font: 1.65rem/1 var(--serif);
   cursor: pointer;
 }
-.letter[open] .envelope-stage { animation: receive-letter 1.2s var(--ease-lux) both; }
-@keyframes receive-letter { from { opacity: 0; transform: translateY(52vh); } to { opacity: 1; transform: none; } }
+.letter[open] .envelope-stage { animation: receive-letter .65s var(--ease-lux); }
+@keyframes receive-letter { from { opacity: 0; transform: translateY(12vh); } to { opacity: 1; transform: none; } }
 body:has(.letter[open]) { overflow: hidden; }
 
 .envelope-stage {
   position: relative;
   display: flex;
   justify-content: center;
-  width: 100%;
-  margin: auto;
-  flex: none;
+  align-items: center;
+  min-height: 100%;
+  padding: max(3.75rem, calc(env(safe-area-inset-top) + 3.25rem)) 0 max(1rem, env(safe-area-inset-bottom));
   pointer-events: none;
-  overflow-x: clip;
-  overflow-y: visible;
+  overflow: clip;
 }
 
 .envelope {
   position: relative;
   pointer-events: auto;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   width: var(--env-w);
   min-height: var(--env-h);
   perspective: 1400px;
   filter: drop-shadow(0 20px 28px rgb(46 22 28 / 0.34));
 }
-.envelope[data-open='false'] { cursor: pointer; }
+.envelope[data-open='false']:not([data-returning]) { cursor: pointer; }
+.envelope[data-open='true'], .envelope[data-returning] { width: var(--paper-w); }
+.envelope[data-open='true'] { filter: none; }
 .envelope__hint {
   position: absolute;
   inset: auto 0 7%;
@@ -728,27 +765,26 @@ body:has(.letter[open]) { overflow: hidden; }
   font-style: italic;
   pointer-events: none;
 }
-.envelope[data-open='true'] .envelope__hint { visibility: hidden; }
+.envelope[data-open='true'] .envelope__hint, .envelope[data-returning] .envelope__hint { visibility: hidden; }
 
-/* Bottom-anchored deep rose-red botanical envelope interior */
-.envelope__back {
+.envelope__back, .envelope__pocket, .envelope__flap {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: var(--env-w);
+  transition: translate .8s var(--ease-lux);
+}
+.envelope__back, .envelope__pocket {
   bottom: 0;
   height: var(--env-h);
+}
+.envelope__back {
   z-index: 1;
   background: var(--rose-deep) url(../assets/art/envelope-inside.webp) 0 0 / 100% 100% no-repeat;
   border-radius: 0.25rem;
 }
 
-/* Bottom-anchored front olive-green pocket sitting in front of the rising card's lower edge */
 .envelope__pocket {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--env-h);
   z-index: 4;
   background: url(../assets/art/envelope-body.webp) 0 0 / 100% 100% no-repeat;
   clip-path: polygon(0 0, 50% 56.8%, 100% 0, 100% 100%, 0 100%);
@@ -757,9 +793,6 @@ body:has(.letter[open]) { overflow: hidden; }
 
 /* Hinged 3D triangular flap anchored along the top edge of the envelope body */
 .envelope__flap {
-  position: absolute;
-  left: 0;
-  right: 0;
   bottom: calc(var(--env-h) * 0.341);
   height: calc(var(--env-h) * 0.659);
   z-index: 5;
@@ -769,7 +802,7 @@ body:has(.letter[open]) { overflow: hidden; }
   cursor: pointer;
   transform-origin: 50% 0;
   transform-style: preserve-3d;
-  transition: transform 0.85s cubic-bezier(0.5, 0, 0.2, 1), z-index 0s linear 0.42s;
+  transition: translate .8s var(--ease-lux), transform .5s ease-in-out .62s, z-index 0s .86s;
 }
 .envelope__flap-front, .envelope__flap-back {
   position: absolute;
@@ -790,7 +823,7 @@ body:has(.letter[open]) { overflow: hidden; }
   background: url(../assets/art/envelope-flap-liner.webp) 0 0 / 100% 100% no-repeat;
   transform: rotateX(180deg);
 }
-.envelope[data-open='false'] .envelope__flap-back { visibility: hidden; }
+.envelope[data-open='false']:not([data-returning]) .envelope__flap-back { visibility: hidden; }
 .envelope__from {
   font-family: var(--smallcaps);
   font-size: calc(var(--env-w) * 0.028 + 0.36rem);
@@ -813,7 +846,7 @@ body:has(.letter[open]) { overflow: hidden; }
   left: 50%;
   bottom: calc(var(--env-h) * 0.432);
   z-index: 6;
-  width: 22.5%;
+  width: calc(var(--env-w) * 0.225);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -831,11 +864,15 @@ body:has(.letter[open]) { overflow: hidden; }
 .seal span { display: block; padding-top: 0.08em; }
 .seal:focus-visible { outline-color: var(--gold-light); }
 
-/* Open envelope state: olive flap hinges UP revealing deep rose-red liner; card rises UP out of pocket */
+.envelope[data-open='true'] :is(.envelope__back, .envelope__pocket, .envelope__flap) {
+  translate: 0 calc(var(--env-h) * 1.85);
+  visibility: hidden;
+  transition: translate .85s var(--ease-lux) .18s, visibility 0s 1.03s;
+}
 .envelope[data-open='true'] .envelope__flap {
   transform: rotateX(180deg);
   z-index: 2;
-  transition: transform 2.1s cubic-bezier(0.45, 0, 0.25, 1), z-index 0s linear 1s;
+  transition: transform .6s ease-in-out, z-index 0s .3s, translate .85s var(--ease-lux) .18s, visibility 0s 1.03s;
 }
 .envelope[data-open='true'] .seal {
   opacity: 0;
@@ -844,40 +881,38 @@ body:has(.letter[open]) { overflow: hidden; }
   transition: transform 0.32s ease, opacity 0.28s ease, visibility 0s 0.32s;
 }
 
-/* Rising invitation card emerging from inside the olive & rose-red envelope pocket */
+.envelope[data-returning] .seal { animation: press-seal .58s ease-out 1.05s both; }
+@keyframes press-seal {
+  0% { opacity: 0; transform: translate(-50%, 17%) scale(1.16) rotate(-8deg); }
+  55% { opacity: 1; transform: translate(-50%, 51%) scale(.97); }
+  78%, 100% { opacity: 1; transform: translate(-50%, 50%) scale(1); }
+}
+
 .letter-sheet {
   position: relative;
   z-index: 3;
   display: grid;
   grid-template-rows: 0fr;
-  padding: 0 7%;
+  clip-path: inset(0 max(.5rem, calc((100% - var(--env-w)) / 2 + .5rem)) round .8rem);
+  opacity: 0;
   pointer-events: none;
-  transition: grid-template-rows 0.72s var(--ease-lux);
+  transition: grid-template-rows .86s var(--ease-lux), clip-path .75s var(--ease-lux), opacity .24s ease .58s;
 }
 .envelope[data-open='true'] .letter-sheet {
   grid-template-rows: 1fr;
-  transition: grid-template-rows 2.2s cubic-bezier(0.42, 0, 0.21, 1) 0.75s;
+  clip-path: inset(0 round .8rem);
+  opacity: 1;
+  transition: grid-template-rows .88s var(--ease-lux) .16s, clip-path .8s var(--ease-lux) .16s, opacity .28s ease .16s;
 }
 .letter-sheet__inner {
-  overflow: hidden;
+  overflow: clip;
   min-height: 0;
-  padding: 0.3rem 0 calc(var(--env-h) * 0.39);
-}
-.letter-sheet__inner::after {
-  content: '';
-  display: block;
-  height: calc(var(--env-h) * 0.57);
-  background: #fffcf7 var(--paper-tex) 0 0 / 320px;
-  border-inline: 1px solid rgb(199 164 90 / 0.55);
 }
 
-/* Concise ivory A & Q invitation & mailing-address card sliding up from inside the envelope */
 .rsvp-card {
   display: flex;
   flex-direction: column;
-  max-height: max(19rem, calc(100dvh - var(--env-h) - 5.7rem));
-  padding: 1rem 1.15rem 1.25rem;
-  overflow: auto;
+  padding: clamp(1.1rem, 4vw, 2rem) clamp(1rem, 5vw, 2.6rem);
   border-radius: 0.85rem 0.85rem 0.35rem 0.35rem;
   background: #fffcf7 var(--paper-tex) 0 0 / 320px;
   background-blend-mode: multiply;
@@ -888,14 +923,11 @@ body:has(.letter[open]) { overflow: hidden; }
     inset 0 0 0 6px rgb(86 14 40 / 0.2);
   text-align: left;
   pointer-events: auto;
-  visibility: hidden;
-  transform: translateY(22%);
-  transition: transform 0.65s var(--ease-lux), visibility 0s 0.72s;
+  transform: translateY(3rem);
+  transition: transform .82s var(--ease-lux);
 }
 .envelope[data-open='true'] .rsvp-card {
-  visibility: visible;
   transform: translateY(0);
-  transition: transform 2.2s cubic-bezier(0.42, 0, 0.21, 1) 0.75s;
 }
 .rsvp-card:focus { outline: none; }
 .rsvp-card:focus-visible { outline: 2px solid var(--rose-red); outline-offset: -6px; }
@@ -1242,7 +1274,7 @@ body:has(.letter[open]) { overflow: hidden; }
 .postcard__lines dt { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--olive); }
 .postcard__lines dd { margin-top: 0.12rem; }
 
-@media (min-width: 40rem) {
+@media (40rem <= width < 60rem), (min-width: 75rem) {
   .postcard { grid-template-columns: 1fr 1.45fr; padding: 2.1rem; }
   .postcard__left { padding: 0.5rem 1.5rem 0 0; border-right: 1px solid rgb(95 107 58 / 0.25); }
   .postcard__right { position: relative; padding-top: 6.75rem; }
@@ -1403,6 +1435,46 @@ body:has(.letter[open]) { overflow: hidden; }
 .footer__replay:hover { background: rgb(235 208 141 / 0.16); border-color: var(--gold-light); }
 .footer :focus-visible { outline-color: var(--gold-light); }
 
+@media (min-width: 60rem) {
+  main { max-width: none; background: transparent; box-shadow: none; }
+  .entrance { max-width: var(--col); margin-inline: auto; box-shadow: var(--paper-edge); }
+  main > section:not(.entrance) { padding-inline: max(5%, calc((100% - 72rem) / 2)); }
+
+  .countdown, .travel {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    column-gap: clamp(2rem, 5vw, 5rem);
+  }
+  .countdown__title, .countdown__message { margin-top: 0; }
+
+  .story__list { max-width: 58rem; }
+  .moment:has(> .polaroid) {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 3rem;
+  }
+  .moment__text { max-width: 46ch; }
+  .moment .polaroid { width: min(100%, 16rem); margin: 0 auto; align-self: start; }
+
+  .lace-card { max-width: 66rem; }
+  .weekend-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; }
+
+  .travel .arch { margin-bottom: 0; }
+  .postcard { max-width: none; }
+  .travel-guide, .explore {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .travel-guide { grid-column: 1 / -1; max-width: none; padding-inline: 2rem; }
+  .travel-guide__title, .explore > .section-title, .explore__note { grid-column: 1 / -1; }
+  .explore__group { margin: 1.5rem 0 0; }
+  .explore__menu { grid-template-columns: 1fr; }
+
+  .faq__list { max-width: 46rem; }
+}
+
 /* ------------------------------------------------------------ lightbox */
 
 .lightbox {
@@ -1439,16 +1511,18 @@ body:has(.letter[open]) { overflow: hidden; }
   @keyframes gate-dissolve { from { opacity: 1; } to { opacity: 0; } }
   .intro__stage, .intro__leaf { transition: none; }
   .music-drawer { animation: none; }
-  .letter[open] .envelope-stage { animation: fade 0.3s ease both; }
+  .letter[open] .envelope-stage, .envelope[data-returning] .seal { animation: none; }
+  .intro.is-opening .intro__stage { animation: none; }
   .intro.is-opening .intro__stage,
   .intro.is-opening .intro__leaf--left,
   .intro.is-opening .intro__leaf--right { transform: none; }
   .intro-active:not(.is-revealed) .entrance__scene, .is-revealed .entrance__scene { animation: none; transform: none; }
   .entrance__art { inset: 0; }
-  .is-revealed .hero__title { -webkit-mask: none; mask: none; animation: none; }
-  .is-revealed .entrance__header > :not(.hero__title), .intro-done .entrance__response { animation: none; }
-  .envelope[data-open] :is(.envelope__flap, .letter-sheet, .seal, .rsvp-card) { transition: none; }
+  .is-revealed .handwriting__ink, .is-revealed #pen-trail path { animation: none; }
+  .is-revealed .entrance__header > :not(.hero__title), .is-revealed .entrance__response { animation: none; }
+  .envelope[data-open], .envelope[data-open] :is(.envelope__back, .envelope__pocket, .envelope__flap, .letter-sheet, .seal, .rsvp-card) { transition: none; }
   .envelope[data-open] .rsvp-card { transform: none; }
+  .rsvp-submit:hover { transform: none; }
   .polaroid, .faq summary::after { transition: opacity 0.35s ease; }
   .js .reveal { transform: none; transition: opacity 0.5s ease; }
   .music-btn.is-playing .vinyl-mini, .music-drawer.is-playing .vinyl-disc { animation: none; }

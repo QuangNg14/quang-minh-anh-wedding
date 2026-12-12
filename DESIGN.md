@@ -32,13 +32,15 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 
 - **Architectural Doors:** A full-bleed watercolor villa with three sage-olive doors on desktop and a center-door crop on phones. The fixed upper gate is approved artwork: preserve its original burgundy lettering, flowers and stone arch. Do not redraw, replace or regenerate that design without the couple's explicit approval. The “Save the date →” control sits over the steps.
 - **Portrait:** Watercolor by default, with the original photographic treatment available at `?art=photo`. The names, place and date belong on the portrait, not on the doors.
-- **Interactive Envelope:** The address link presents a sealed olive envelope. Clicking the envelope or activating the seal or flap opens the letter; entering the site, waiting, or following `#letter` never unseals it. A confirmed save leads to the section menu.
+- **Interactive Envelope:** The address link presents a sealed olive envelope. Activating its seal or flap drops the pocket away and expands the letter into a responsive form. Only the dialog scrolls. A confirmed save tucks the paper back into the pocket, closes the flap, and presses the seal before showing the receipt and section menu. A failed save keeps the form and the guest’s entries in place.
 - **Music:** There is no music button on the invitation. A configured licensed local audio file plays on first entry, with native audio controls in the menu. Without a file, the site is silent.
 - **Stationery Sections:** Arched gold-rimmed portraits, polaroids with blush washi tape, 9-slice crochet-lace Wedding Weekend card, Hanoi travel postcard + Traveler's Pocket Guide (Vietnam e-visa & Grab), burgundy-pinned guidebook, FAQ accordion, and garden-rose garland footer (`garland.webp`).
 
+- **Desktop layout:** From `60rem`, section colors and paper grain span the viewport. Story photos sit beside their milestones; the weekend schedule, travel notes, and Hanoi guide use columns. The opening portrait keeps its original framing, and smaller screens keep the stacked invitation.
+
 ## Motion
 
-- The leaves swing on fixed hinges. Behind them the fountain, lettering and invitation link share one camera move: a close view recedes to its natural size as the facade fades. The page becomes interactive when the fade finishes. Escape skips directly to the settled invitation; the envelope opens only on request.
-- The top bar `Doors` control smoothly brings the closed doors back without reloading; the envelope toggles open and closed repeatedly via a 3D flap rotation paired with a `grid-template-rows` slot expansion and vertical slide.
-- `prefers-reduced-motion: reduce` replaces 3D swings, sweeps, drawer slide-in, and vinyl spin with clean fades.
+- The leaves part first. The camera then moves through the central doorway while the fountain view settles. The approved gate artwork is unchanged. The gate clears at about 4.7 seconds; guests can use the page without waiting for the lettering to finish.
+- “Save The Date” uses the existing WindSong letterforms with a stroke-following SVG mask. The pen starts near 4.2 seconds; the names, dates, place and note appear in order as the final word finishes. Escape settles the invitation immediately; `Doors` replays the sequence on request.
+- Reduced motion uses a short gate dissolve, presents the complete lettering without a delay, and skips the paper-folding and sealing motions.
 - Seamless toroidal `paper.webp` provides cotton grain without tiling seams; animated assets ship as WebP bitmaps for smooth mobile compositing.

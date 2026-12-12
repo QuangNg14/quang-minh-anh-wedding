@@ -46,6 +46,41 @@ class BrowserCase(unittest.TestCase):
 
 
 class GuestMotion(BrowserCase):
+    def test_stationery_bands_and_story_photo_layout(self):
+        for width in (390, 960, 1440):
+            with self.subTest(width=width):
+                page = self.page(width, 900, "?intro=0", motion="reduce")
+                bands = page.locator("main > section:not(.entrance), main > footer")
+                viewport = page.evaluate("document.documentElement.clientWidth")
+                for band in bands.all():
+                    box = band.bounding_box()
+                    self.assertAlmostEqual(box["x"], 0, delta=1)
+                    self.assertAlmostEqual(box["width"], viewport, delta=1)
+                self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), viewport)
+
+                if width >= 960:
+                    title = page.locator(".postcard__title")
+                    lines = title.evaluate("e => e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)")
+                    self.assertLess(lines, 2.1, "The postcard heading should fit in at most two lines")
+
+                for moment in page.locator(".moment").filter(has=page.locator(".polaroid")).all():
+                    text = moment.locator(".moment__text").bounding_box()
+                    photo = moment.locator(".polaroid").bounding_box()
+                    if width == 390:
+                        self.assertGreater(photo["y"], text["y"] + text["height"])
+                    else:
+                        self.assertGreater(photo["x"], text["x"] + text["width"])
+                        self.assertLess(photo["y"], text["y"] + text["height"])
+                        self.assertGreater(photo["y"] + photo["height"], text["y"])
+
+                for group in (".weekend-item", ".guide-block", ".explore__group"):
+                    first, second = [page.locator(group).nth(i).bounding_box() for i in range(2)]
+                    if width == 390:
+                        self.assertGreaterEqual(second["y"], first["y"] + first["height"] - 1)
+                    else:
+                        self.assertAlmostEqual(first["y"], second["y"], delta=1)
+                        self.assertGreater(second["x"], first["x"] + first["width"])
+
     def test_responsive_three_doors_on_desktop_and_main_door_only_on_phone(self):
         # Desktop: full-bleed 3-door villa facade spans edge-to-edge (zero left/right margins), with all 3 doors visible.
         desktop = self.page(1440, 900)
@@ -80,7 +115,7 @@ class GuestMotion(BrowserCase):
         self.assertLessEqual(enter_box["y"] + enter_box["height"], 553)
         self.assertEqual(short_phone.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
 
-    def test_door_stays_put_while_image_and_content_zoom_out_together(self):
+    def test_doors_swing_before_camera_passes_through_to_portrait(self):
         for width, height in [(390, 844), (1440, 900)]:
             with self.subTest(width=width):
                 page = self.page(width, height)
@@ -90,7 +125,6 @@ class GuestMotion(BrowserCase):
                     const sample = () => ({
                         art: scale('.entrance__art'), text: scale('.entrance__header'),
                         frame: el('.intro__frame').getBoundingClientRect().width,
-                        fixedStage: getComputedStyle(el('.intro__stage')).transform === 'none',
                         deadLink: el('#main').inert && getComputedStyle(el('.address-link')).visibility === 'visible',
                         left: new DOMMatrixReadOnly(getComputedStyle(el('.intro__leaf--left')).transform).m13,
                         right: new DOMMatrixReadOnly(getComputedStyle(el('.intro__leaf--right')).transform).m13,
@@ -107,7 +141,7 @@ class GuestMotion(BrowserCase):
                     page.locator(".intro__door").tap()
                 else:
                     page.locator(".intro__enter").press("Enter")
-                expect(page.locator("#intro")).to_be_hidden()
+                expect(page.locator("#intro")).to_be_hidden(timeout=7000)
                 samples = page.evaluate("samples")
                 initial = samples[0]
                 self.assertGreater(initial["art"], 1.1)
@@ -116,13 +150,51 @@ class GuestMotion(BrowserCase):
                 self.assertTrue(all(b["art"] <= a["art"] + .002 for a, b in zip(samples, samples[1:])))
                 self.assertTrue(all(abs(s["text"] - s["art"]) < .01 for s in samples))
                 opening = [s for s in samples if s["frame"] and s["left"] * s["right"] < -.1]
-                self.assertTrue(any(.1 < s["facade"] < .9 and 1.001 < s["art"] < initial["art"] for s in opening))
-                self.assertTrue(all(abs(s["frame"] - initial["frame"]) < 1 for s in opening))
-                self.assertTrue(all(s["fixedStage"] and not s["deadLink"] for s in opening))
+                self.assertTrue(any(abs(s["frame"] - initial["frame"]) < 1 and s["facade"] > .99 for s in opening))
+                self.assertTrue(any(s["frame"] > 2 * initial["frame"] and .1 < s["facade"] < .9 for s in opening))
+                self.assertTrue(all(not s["deadLink"] for s in opening))
                 expect(page.locator("#main")).to_be_focused()
                 page.locator(".address-link").click()
                 expect(page.locator("#address-dialog")).to_be_visible()
                 page.close()
+
+    def test_title_is_drawn_along_pen_strokes_before_the_detail_lines(self):
+        page = self.page()
+        page.locator(".intro__enter").tap()
+        page.evaluate("""() => {
+            const strokes = document.querySelectorAll('#pen-trail path');
+            const lines = document.querySelectorAll('.entrance__header > *');
+            window.inkSequence = [...strokes, ...lines, document.querySelector('.handwriting__ink')]
+                .flatMap(el => el.getAnimations());
+            inkSequence.forEach(a => a.pause());
+        }""")
+        expect(page.locator("#intro")).to_be_hidden(timeout=7000)
+        page.add_style_tag(content=".handwriting {background: white}")
+        def ink_at(ms):
+            page.evaluate("t => inkSequence.forEach(a => a.currentTime = t)", ms)
+            with Image.open(io.BytesIO(page.locator(".handwriting").screenshot())) as image:
+                ink = image.convert("L").point(lambda value: 255 if value < 170 else 0)
+                return ink.histogram()[255], ink.getbbox()
+
+        blank, _ = ink_at(4000)
+        partial, first_s = ink_at(4380)
+        first_word, word_box = ink_at(5290)
+        all_words, _ = ink_at(7850)
+        self.assertLess(blank, partial)
+        self.assertLess(partial, first_word)
+        self.assertLess(first_word, all_words * .55)
+        # The capital S curls back left; a left-to-right rectangular wipe cannot do this.
+        self.assertLess(word_box[0], first_s[0] - 3)
+        self.assertGreater(word_box[2], first_s[2] + 8)
+        opacity = "e=>Number(getComputedStyle(e).opacity)"
+        self.assertGreater(page.locator(".hero__names").evaluate(opacity), 0)
+        self.assertEqual(page.locator(".hero__meta").evaluate(opacity), 0)
+        ink_at(8800)
+        opacities = [page.locator(s).evaluate(opacity) for s in [".hero__names", ".hero__meta", ".hero__place", ".hero__note"]]
+        self.assertGreater(opacities[0], opacities[2])
+        self.assertGreater(opacities[2], opacities[3])
+        ink_at(9500)
+        self.assertEqual(page.locator(".hero__note").evaluate(opacity), 1)
 
     def test_portrait_framing_keeps_the_invitation_above_the_fountain(self):
         page = self.page(1440, 900, "?intro=0")
@@ -151,12 +223,10 @@ class GuestMotion(BrowserCase):
                 const imgTop = a.top + (a.height - scaledH) * bgPosY;
                 const finialTop = imgTop + scaledH * 0.329;
                 const noteBottom = document.querySelector('.hero__note').getBoundingClientRect().bottom;
-                const range = document.createRange();
-                range.selectNodeContents(document.querySelector('.hero__title'));
-                const titleLines = range.getClientRects().length;
-                return { finialTop, noteBottom, titleLines };
+                const title = document.querySelector('.handwriting__ink').getBoundingClientRect();
+                return { finialTop, noteBottom, titleFits: title.left >= 0 && title.right <= innerWidth };
             }""")
-            self.assertEqual(geom["titleLines"], 1, f"Save The Date wrapped at {vw}x{vh}")
+            self.assertTrue(geom["titleFits"], f"Save The Date clipped at {vw}x{vh}")
             self.assertLessEqual(
                 geom["noteBottom"],
                 geom["finialTop"] - 6,
@@ -214,7 +284,8 @@ class GuestMotion(BrowserCase):
         self.assertAlmostEqual(right_gap, 0, delta=2)
         page.locator(".address-link").tap()
         envelope = page.locator(".envelope")
-        page.wait_for_timeout(1600)
+        expect(page.locator(".seal")).to_be_visible()
+        page.locator(".envelope-stage").evaluate("async e => Promise.all(e.getAnimations().map(a => a.finished))")
         expect(envelope).to_have_attribute("data-open", "false")
         self.assertTrue(page.locator("#invite-card").evaluate("e => e.inert"))
         with Image.open(io.BytesIO(envelope.screenshot())) as closed:
@@ -226,19 +297,24 @@ class GuestMotion(BrowserCase):
             await Promise.all(e.getAnimations({subtree:true}).map(a => a.finished)); }""")
         dialog = page.locator("#address-dialog")
         self.assertEqual(dialog.evaluate("e => e.scrollWidth - e.clientWidth"), 0)
-        pocket = page.locator(".envelope__pocket").bounding_box()
-        self.assertLessEqual(pocket["y"] + pocket["height"], 844)
+        expect(page.locator(".envelope__pocket")).to_be_hidden()
+        card = page.locator(".rsvp-card")
+        self.assertGreater(card.bounding_box()["width"], 390 * .93)
+        self.assertTrue(card.evaluate("""e => e.scrollHeight <= e.clientHeight + 1 &&
+            e.getBoundingClientRect().height >= e.querySelector('form').getBoundingClientRect().height"""))
         for control in ["#rsvp-name", "#rsvp-address", "#rsvp-contact", ".rsvp-submit"]:
             page.locator(control).scroll_into_view_if_needed()
             self.assertTrue(page.locator(control).evaluate("""e => {
                 const r=e.getBoundingClientRect();
                 return [r.left+8,r.right-8].every(x => e.contains(document.elementFromPoint(x,r.y+r.height/2)));
             }"""), control)
+        self.assertGreater(dialog.evaluate("e => e.scrollTop"), 0)
+        self.assertEqual(card.evaluate("e => e.scrollTop"), 0)
         page.locator(".letter__dismiss").tap()
         expect(page.locator(".address-link")).to_be_focused()
 
-    def test_details_form_opens_navigation_only_after_storage_acknowledges(self):
-        page = self.page()
+    def letter_with_local_receiver(self, width=390, height=844, motion="no-preference"):
+        page = self.page(width, height, "?intro=0", motion)
         endpoint = self.url + "fixture-invitations"
         def config(route):
             source = (Path(__file__).resolve().parents[1] / "js" / "config.js").read_text(encoding="utf-8")
@@ -246,39 +322,119 @@ class GuestMotion(BrowserCase):
             body = re.sub(r"RSVP_ENDPOINT = '[^']*'", f"RSVP_ENDPOINT = '{endpoint}'", source)
             route.fulfill(content_type="text/javascript", body=body)
         page.route("**/js/config.js", config)
-        captured = []
-        def save(route):
-            captured.append(route.request.post_data)
-            route.fulfill(json={"ok": len(captured) == 2})
-        page.route(endpoint, save)
+        pending = []
+        page.route(endpoint, lambda route: pending.append(route))
         page.reload()
-        page.locator(".intro__enter").tap()
+        return page, pending
+
+    def test_details_form_opens_navigation_only_after_storage_acknowledges(self):
+        page, pending = self.letter_with_local_receiver()
         expect(page.locator("#intro")).to_be_hidden()
         expect(page.locator("#address-dialog")).to_be_hidden()
         page.locator(".address-link").tap()
         page.locator(".seal").tap()
         page.locator(".rsvp-submit").click()
         expect(page.locator("#rsvp-name")).to_be_focused()
-        self.assertEqual(captured, [])
+        self.assertEqual(pending, [])
         page.get_by_placeholder("Your name(s)", exact=True).fill("Example household")
         page.get_by_placeholder("Street address, apartment/unit, city, state/province, postal code, country").fill("12 Example St, Sample City")
         page.get_by_placeholder("Email, WhatsApp, phone, Facebook Messenger, or another preferred contact method (optional)").fill("name@example.org")
         page.get_by_role("button", name="SHARE MY DETAILS", exact=True).click()
+        expect(page.locator(".rsvp-submit")).to_be_disabled()
+        expect(page.locator(".envelope")).to_have_attribute("data-open", "true")
+        pending.pop().fulfill(json={"ok": False})
         expect(page.locator(".rsvp-error")).to_be_visible()
         expect(page.locator("#rsvp-address")).to_have_value("12 Example St, Sample City")
         expect(page.locator("#menu")).to_be_hidden()
         page.get_by_role("button", name="SHARE MY DETAILS", exact=True).click()
+        expect(page.locator(".rsvp-submit")).to_be_disabled()
+        page.evaluate("""() => {
+            const el = s => document.querySelector(s), envelope = el('.envelope');
+            window.sealing = [];
+            function sample() {
+                if (envelope.hasAttribute('data-returning')) {
+                    const pocket = el('.envelope__pocket'), flap = el('.envelope__flap');
+                    sealing.push({
+                        pocket: parseFloat(getComputedStyle(pocket).translate.split(' ')[1]) || 0,
+                        hinge: new DOMMatrixReadOnly(getComputedStyle(flap).transform).m22,
+                        paper: el('#invite-card').getBoundingClientRect().height,
+                        tucked: el('#invite-card').getBoundingClientRect().bottom > pocket.getBoundingClientRect().top &&
+                                el('#invite-card').getBoundingClientRect().top < pocket.getBoundingClientRect().top,
+                        wax: +getComputedStyle(el('.seal')).opacity,
+                        onScreen: pocket.getBoundingClientRect().top < innerHeight &&
+                                  pocket.getBoundingClientRect().bottom > 0
+                    });
+                }
+                if (el('#address-dialog').open) requestAnimationFrame(sample);
+            }
+            sample();
+        }""")
+        request = pending.pop()
+        body = request.request.post_data
+        request.fulfill(json={"ok": True})
         expect(page.locator(".menu__receipt")).to_be_focused()
+        frames = page.evaluate("sealing")
+        self.assertTrue(any(f["pocket"] > 4 and f["paper"] > 24 and f["onScreen"] and f["tucked"] for f in frames))
+        self.assertTrue(any(-.85 < f["hinge"] < .85 and f["onScreen"] for f in frames))
+        self.assertTrue(any(f["wax"] > .95 and f["hinge"] > .95 and f["paper"] < 2 and f["onScreen"] for f in frames))
         destination = page.locator('#menu a[href="#schedule"]')
         expect(destination).to_be_visible()
         self.assertGreaterEqual(destination.bounding_box()["height"], 44)
         from urllib.parse import parse_qs
-        self.assertEqual(parse_qs(captured[-1]), {
+        self.assertEqual(parse_qs(body), {
             "name": ["Example household"], "address": ["12 Example St, Sample City"], "contact": ["name@example.org"],
         })
         destination.click()
         expect(page.locator("#menu")).to_be_hidden()
         self.assertTrue(page.url.endswith("#schedule"))
+
+    def test_interrupted_submission_never_closes_a_reopened_draft(self):
+        for interrupt in ("pending", "returning"):
+            with self.subTest(interrupt=interrupt):
+                page, pending = self.letter_with_local_receiver(1024, 700)
+                page.locator(".address-link").click()
+                page.locator(".seal").press("Space")
+                page.locator("#rsvp-name").fill("Test household")
+                page.locator("#rsvp-address").fill("First address")
+                page.locator(".rsvp-submit").click()
+                expect(page.locator(".rsvp-submit")).to_be_disabled()
+                if interrupt == "returning":
+                    pending.pop().fulfill(json={"ok": True})
+                    expect(page.locator(".envelope[data-returning]")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(page.locator(".address-link")).to_be_focused()
+                page.locator(".address-link").click()
+                expect(page.locator(".envelope")).to_have_attribute("data-open", "false")
+                page.locator(".seal").press("Enter")
+                field = page.locator("#rsvp-address")
+                expect(field).to_have_value("First address" if interrupt == "pending" else "")
+                field.fill("A new draft")
+                if pending:
+                    pending.pop().fulfill(json={"ok": True})
+                expect(page.locator(".rsvp-submit")).to_be_enabled()
+                expect(field).to_have_value("A new draft")
+                expect(field).to_be_focused()
+                expect(page.locator("#menu")).to_be_hidden()
+                page.close()
+
+    def test_short_viewport_reduced_motion_submission(self):
+        page, pending = self.letter_with_local_receiver(640, 320, "reduce")
+        page.locator(".address-link").click()
+        page.locator(".seal").press("Enter")
+        page.locator("#rsvp-name").fill("Test household")
+        page.locator("#rsvp-address").fill("Test address")
+        page.locator(".rsvp-submit").click()
+        expect(page.locator(".rsvp-submit")).to_be_disabled()
+        page.evaluate("""() => {
+            window.returnMotion = [];
+            document.querySelector('.envelope').addEventListener('animationstart', e => returnMotion.push(e.animationName));
+            document.querySelector('.envelope').addEventListener('transitionrun', e => {
+                if (['transform', 'translate', 'grid-template-rows', 'clip-path'].includes(e.propertyName)) returnMotion.push(e.propertyName);
+            });
+        }""")
+        pending.pop().fulfill(json={"ok": True})
+        expect(page.locator(".menu__receipt")).to_be_focused()
+        self.assertEqual(page.evaluate("returnMotion"), [])
 
     def test_letter_deep_link_requires_activation_and_supports_keyboard(self):
         page = self.page(1440, 900, "#letter")

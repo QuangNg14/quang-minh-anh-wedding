@@ -50,7 +50,8 @@
           await Promise.allSettled(gate.getAnimations().map(function (animation) { return animation.finished; }));
         }
         if (window.__siteReady || !root.classList.contains('intro-active')) return;
-        root.classList.remove('intro-active', 'is-revealed');
+        root.classList.remove('intro-active');
+        if (skip) root.classList.remove('is-revealed');
         root.classList.add('intro-done');
         var main = document.getElementById('main');
         if (main) {
@@ -129,7 +130,30 @@
 
         <div class="entrance__header">
           <img class="hero__lockets" src="assets/art/lockets.svg" width="146" height="98" alt="A and Q heart lockets">
-          <h1 class="hero__title script" id="hero-title">Save The Date</h1>
+          <h1 class="hero__title script" id="hero-title" aria-label="Save The Date">
+            <svg viewBox="17 42 770 119" class="handwriting" aria-hidden="true" focusable="false">
+              <defs>
+                <mask id="pen-trail" maskUnits="userSpaceOnUse" x="17" y="42" width="770" height="119">
+                  <g fill="none" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+                    <path pathLength="1" style="--at:0s;--take:.52s" d="M111 90 C142 67 104 67 90 80 C61 105 145 128 91 147 C49 159 14 129 31 102 Q39 90 53 90"/>
+                    <path pathLength="1" style="--at:.51s;--take:.22s" d="M159 114 Q167 96 143 106 C118 117 113 148 140 126 L153 115 Q139 153 177 121"/>
+                    <path pathLength="1" style="--at:.72s;--take:.17s" d="M180 104 Q193 102 177 135 Q202 104 215 103"/>
+                    <path pathLength="1" style="--at:.88s;--take:.18s" d="M220 125 Q255 113 248 105 Q237 98 222 119 C211 145 243 135 266 117"/>
+                    <path pathLength="1" style="--at:1.12s;--take:.32s" d="M301 108 C269 100 282 63 332 75 C381 85 436 104 403 75"/>
+                    <path pathLength="1" style="--at:1.43s;--take:.31s" d="M384 69 C371 104 349 161 303 151 Q269 146 290 100"/>
+                    <path pathLength="1" style="--at:1.73s;--take:.35s" d="M378 134 C386 107 432 35 454 51 C470 68 420 109 389 107 L377 135 L407 107 C398 132 406 151 440 121"/>
+                    <path pathLength="1" style="--at:2.07s;--take:.17s" d="M440 125 Q477 112 468 104 Q456 98 443 117 C428 146 464 135 486 116"/>
+                    <path pathLength="1" style="--at:2.30s;--take:.40s" d="M513 126 C465 99 570 49 620 88 C663 125 569 166 526 116 Q519 177 555 125 L584 90 Q543 133 533 111 Q534 101 544 98"/>
+                    <path pathLength="1" style="--at:2.70s;--take:.20s" d="M672 114 Q678 94 653 107 C627 124 632 146 654 126 L667 115 Q653 150 696 119"/>
+                    <path pathLength="1" style="--at:2.90s;--take:.19s" d="M730 91 C705 109 675 142 705 137 Q727 133 738 119"/>
+                    <path pathLength="1" style="--at:3.08s;--take:.16s" d="M626 103 C645 67 757 128 754 88"/>
+                    <path pathLength="1" style="--at:var(--last-stroke);--take:var(--last-duration)" d="M733 125 Q768 113 760 104 Q747 100 736 117 C719 145 758 137 781 115"/>
+                  </g>
+                </mask>
+              </defs>
+              <text class="handwriting__ink" x="25" y="135" font-size="100" textLength="732" lengthAdjust="spacingAndGlyphs">Save The Date</text>
+            </svg>
+          </h1>
           <p class="hero__names">Quang <span class="amp">&amp;</span> Minh Anh</p>
           <p class="hero__meta"><time datetime="2027-12-18">18</time> &amp; <time datetime="2027-12-19">19 December 2027</time></p>
           <p class="hero__place">Hanoi, Vietnam</p>
@@ -151,7 +175,7 @@
             <div class="envelope__back" aria-hidden="true"></div>
 
             <!-- The reverse of the olive flap reveals the burgundy lining. -->
-            <button type="button" class="envelope__flap" aria-controls="invite-card" aria-expanded="false" aria-label="An invitation from Quang and Minh Anh — open or close envelope">
+            <button type="button" class="envelope__flap" aria-controls="invite-card" aria-expanded="false" aria-label="Open the invitation from Quang and Minh Anh">
               <span class="envelope__flap-front" aria-hidden="true">
                 <span class="envelope__from">An invitation from</span>
                 <span class="envelope__names script">Quang <span class="amp">&amp;</span> Minh Anh</span>
@@ -159,7 +183,7 @@
               <span class="envelope__flap-back" aria-hidden="true"></span>
             </button>
 
-            <div class="letter-sheet" id="invite-card">
+            <div class="letter-sheet" id="invite-card" aria-hidden="true" inert>
               <div class="letter-sheet__inner">
                 <section class="rsvp-card" tabindex="-1" aria-labelledby="rsvp-title">
                   <img class="rsvp-crest" src="assets/art/lockets.svg" width="146" height="98" alt="A and Q heart lockets">
@@ -208,14 +232,16 @@
       <figure class="arch">
         <img src="assets/photos/crosswalk-600.webp" srcset="assets/photos/crosswalk-600.webp 600w, assets/photos/crosswalk-900.webp 900w" sizes="(min-width: 46rem) 18rem, 62vw" width="600" height="900" alt="Quang and Minh Anh kissing on a crosswalk in their wedding clothes, with an ivy-covered building behind them" loading="lazy" decoding="async">
       </figure>
-      <h2 class="countdown__title script" id="countdown-title">Our next chapter begins in</h2>
-      <div class="countdown__clock" role="timer" aria-atomic="true">
-        <div class="countdown__unit"><span class="countdown__num" data-unit="days">–</span><span class="countdown__label">Days</span></div>
-        <div class="countdown__unit"><span class="countdown__num" data-unit="hours">–</span><span class="countdown__label">Hours</span></div>
-        <div class="countdown__unit"><span class="countdown__num" data-unit="minutes">–</span><span class="countdown__label">Minutes</span></div>
-        <div class="countdown__unit"><span class="countdown__num" data-unit="seconds">–</span><span class="countdown__label">Seconds</span></div>
+      <div class="countdown__details">
+        <h2 class="countdown__title script" id="countdown-title">Our next chapter begins in</h2>
+        <div class="countdown__clock" role="timer" aria-atomic="true">
+          <div class="countdown__unit"><span class="countdown__num" data-unit="days">–</span><span class="countdown__label">Days</span></div>
+          <div class="countdown__unit"><span class="countdown__num" data-unit="hours">–</span><span class="countdown__label">Hours</span></div>
+          <div class="countdown__unit"><span class="countdown__num" data-unit="minutes">–</span><span class="countdown__label">Minutes</span></div>
+          <div class="countdown__unit"><span class="countdown__num" data-unit="seconds">–</span><span class="countdown__label">Seconds</span></div>
+        </div>
+        <p class="countdown__message" hidden></p>
       </div>
-      <p class="countdown__message" hidden></p>
     </section>
 
     <!-- Our Story: Long Distance & Geography -->
@@ -223,10 +249,12 @@
       <h2 class="section-title script" id="story-title">Our Story</h2>
       <ol class="story__list">
         <li class="moment reveal">
-          <p class="moment__date"><time datetime="2019-11-15T17:55">November 15, 2019</time></p>
-          <p class="moment__route">Hanoi, Vietnam</p>
-          <h3 class="moment__title script">Where it began</h3>
-          <p class="moment__text">One math tutor, his only student, and a room glowing with candles spelling her initials. She still owes him the tuition.</p>
+          <div>
+            <p class="moment__date"><time datetime="2019-11-15T17:55">November 15, 2019</time></p>
+            <p class="moment__route">Hanoi, Vietnam</p>
+            <h3 class="moment__title script">Where it began</h3>
+            <p class="moment__text">One math tutor, his only student, and a room glowing with candles spelling her initials. She still owes him the tuition.</p>
+          </div>
           <button type="button" class="polaroid" data-full="assets/photos/first-question-2019-720.webp" aria-label="View larger photo">
             <img src="assets/photos/first-question-2019-480.webp" srcset="assets/photos/first-question-2019-480.webp 480w, assets/photos/first-question-2019-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Candles arranged in a heart around the letters NMA with rose petals and balloons" loading="lazy" decoding="async">
             <span class="polaroid__caption">The first question</span>
@@ -251,18 +279,22 @@
           <p class="moment__text">After four years of boarding passes and time zones, we closed the distance for good and moved in together in New York.</p>
         </li>
         <li class="moment reveal">
-          <h3 class="moment__title script">The proposal</h3>
-          <p class="moment__text">An arch of flowers, a pathway of candles, one ring, and one answer: yes.</p>
+          <div>
+            <h3 class="moment__title script">The proposal</h3>
+            <p class="moment__text">An arch of flowers, a pathway of candles, one ring, and one answer: yes.</p>
+          </div>
           <button type="button" class="polaroid" data-full="assets/photos/proposal-720.webp" aria-label="View larger photo">
             <img src="assets/photos/proposal-480.webp" srcset="assets/photos/proposal-480.webp 480w, assets/photos/proposal-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Black and white photo of Quang kneeling to propose to Minh Anh beneath a candlelit flower arch" loading="lazy" decoding="async">
             <span class="polaroid__caption">The proposal</span>
           </button>
         </li>
         <li class="moment reveal">
-          <p class="moment__date"><time datetime="2026-06-26">June 26, 2026</time></p>
-          <p class="moment__route">New York City Hall</p>
-          <h3 class="moment__title script">Married in New York</h3>
-          <p class="moment__text">We signed our marriage papers in New York City, and promised each other a joyful wedding celebration back home in Hanoi.</p>
+          <div>
+            <p class="moment__date"><time datetime="2026-06-26">June 26, 2026</time></p>
+            <p class="moment__route">New York City Hall</p>
+            <h3 class="moment__title script">Married in New York</h3>
+            <p class="moment__text">We signed our marriage papers in New York City, and promised each other a joyful wedding celebration back home in Hanoi.</p>
+          </div>
           <button type="button" class="polaroid" data-full="assets/photos/city-hall-2026-720.webp" aria-label="View larger photo">
             <img src="assets/photos/city-hall-2026-480.webp" srcset="assets/photos/city-hall-2026-480.webp 480w, assets/photos/city-hall-2026-720.webp 720w" sizes="(min-width: 46rem) 18.5rem, 70vw" width="480" height="600" alt="Quang dipping Minh Anh into a kiss in front of bronze doors with confetti around them" loading="lazy" decoding="async">
             <span class="polaroid__caption">New York City Hall</span>
