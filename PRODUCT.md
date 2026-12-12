@@ -13,7 +13,7 @@ Wedding guests opening a shared link, primarily on phones, travelling to or cele
 An English-language save the date and destination guide for Quang & Minh Anh’s Hanoi wedding weekend, 18–19 December 2027. Guests can share a mailing address for their paper invitation, read the couple’s long-distance story and plan a day in their home city. Attendance is requested with the formal invitation, not here.
 
 ## Positioning
-A custom-coded luxury stationery experience rather than a generic template: laser-cut olive lace doors with antique brass doorknobs, an olive-green envelope lined in deep rose-red botanicals with a rising **A & Q** invitation card, vinyl music player, and curated editorial moments.
+A custom-coded luxury stationery experience rather than a generic template: laser-cut olive lace doors with antique brass doorknobs, an olive-green envelope lined in deep rose-red botanicals with a rising **A & Q** invitation card, and curated editorial moments.
 
 ## Operating Context
 Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. English only.
@@ -21,7 +21,7 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 ## Capabilities and Constraints
 - Countdown to December 19, 2027 in Hanoi time (UTC+7), without a technical midnight disclaimer note.
 - Invitation-details letter, presented by request. A private receiver saves names, mailing address and optional international contact; the section menu follows a confirmed save. With no receiver, guests can instead message either partner. Details are not persisted in the browser.
-- Vinyl music player featuring Elvis Presley's *"Can't Help Falling in Love"* via Spotify's official embed (no copyrighted audio stored in the repository) plus an optional `MUSIC_SRC` local audio hook.
+- Optional self-hosted soundtrack, with no external player or music button on the invitation.
 - Exact venue, times, dress code, and hotel recommendations remain to be announced and are never fabricated.
 
 ## Brand Commitments
@@ -36,7 +36,7 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 - Curated couple photographs, including the fountain portrait supplied with the review. Originals and review screenshots stay in git-ignored `_private/`.
 
 ## Product Principles
-1. Show the fountain save the date first. One intentional click on its address button presents and unseals the envelope.
+1. Show the fountain save the date first. The address link presents the envelope; only the guest opens it.
 2. Reversible tactile delight: return to the doors anytime and open/close the envelope freely.
 3. Never invent unconfirmed logistics; keep unknowns transparent.
 4. Mobile-first performance, clean contrast, and reduced-motion accessibility.

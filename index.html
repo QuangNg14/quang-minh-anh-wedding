@@ -24,28 +24,42 @@
     // Runs before first paint: decide whether to show the lace doors on entry.
     (function () {
       var root = document.documentElement;
-      root.classList.replace('no-js', 'js');
       try {
         var params = new URLSearchParams(location.search);
         if (params.get('art') === 'photo') root.classList.add('photo-edition');
+        var portrait = document.createElement('link');
+        portrait.rel = 'preload';
+        portrait.as = 'image';
+        portrait.href = 'assets/photos/fountain-' + (root.classList.contains('photo-edition') ? 'photo' : 'watercolor') + '.webp';
+        document.head.append(portrait);
         if (location.hash || params.get('intro') === '0') {
           root.classList.add('intro-done');
-          var portrait = document.createElement('link');
-          portrait.rel = 'preload';
-          portrait.as = 'image';
-          portrait.href = 'assets/photos/fountain-' + (root.classList.contains('photo-edition') ? 'photo' : 'watercolor') + '.webp';
-          document.head.append(portrait);
         } else {
           root.classList.add('intro-active');
         }
       } catch (e) {}
-      // If the module fails to load, fall back cleanly to the static readable page.
-      setTimeout(function () {
-        if (!window.__siteReady) {
-          root.classList.remove('intro-active');
-          root.classList.replace('js', 'no-js');
+      // The gate can open before the module arrives, or onto the readable static page if it never does.
+      async function earlyEntry(event) {
+        if (window.__siteReady || !root.classList.contains('intro-active')) return;
+        var skip = event.type === 'keydown' && event.key === 'Escape';
+        var gate = document.getElementById('intro');
+        if (!gate || !(skip || (event.type === 'click' && gate.contains(event.target)))) return;
+        if (!skip) {
+          gate.classList.add('is-opening');
+          root.classList.add('is-revealed');
+          await Promise.allSettled(gate.getAnimations().map(function (animation) { return animation.finished; }));
         }
-      }, 2500);
+        if (window.__siteReady || !root.classList.contains('intro-active')) return;
+        root.classList.remove('intro-active', 'is-revealed');
+        root.classList.add('intro-done');
+        var main = document.getElementById('main');
+        if (main) {
+          main.inert = false;
+          main.focus({ preventScroll: true });
+        }
+      }
+      document.addEventListener('click', earlyEntry);
+      document.addEventListener('keydown', earlyEntry);
     })();
   </script>
   <script type="module" src="js/main.js"></script>
@@ -64,35 +78,9 @@
     <a href="#top" class="topbar__monogram script" aria-label="Quang and Minh Anh — back to top">A &amp; Q</a>
 
     <div class="topbar__right">
-      <button type="button" class="topbar__pill music-btn" aria-expanded="false" aria-controls="music-drawer" aria-label="Music player: Can't Help Falling in Love by Elvis Presley">
-        <span class="vinyl-mini" aria-hidden="true"></span>
-        <span>Music</span>
-      </button>
-      <button type="button" class="topbar__pill sound-btn" aria-label="Turn music off"><span>Sound off</span></button>
       <button type="button" class="topbar__pill menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
     </div>
   </header>
-
-  <aside class="music-drawer" id="music-drawer" aria-label="Our Song music player" hidden>
-    <div class="music-drawer__head">
-      <div class="vinyl-disc" aria-hidden="true">
-        <span class="vinyl-disc__label">AQ</span>
-      </div>
-      <div class="music-drawer__meta">
-        <p class="music-drawer__kicker">Our Song</p>
-        <p class="music-drawer__track">Can’t Help Falling in Love</p>
-        <p class="music-drawer__artist">Elvis Presley</p>
-      </div>
-      <button type="button" class="music-drawer__close" aria-label="Close music player">&times;</button>
-    </div>
-    <div class="music-drawer__body">
-      <div class="music-drawer__local" hidden>
-        <button type="button" class="music-drawer__toggle">Play</button>
-      </div>
-      <div class="music-drawer__embed" data-spotify-slot></div>
-      <a class="music-drawer__link" href="https://open.spotify.com/track/44AyOl4qVkzS48vBsbNXaC" target="_blank" rel="noopener">Open in Spotify</a>
-    </div>
-  </aside>
 
   <dialog class="menu" id="menu" aria-label="Page sections">
     <img class="menu__lockets" src="assets/art/lockets.svg" width="146" height="98" alt="">
@@ -108,6 +96,7 @@
         <li><a href="#faq">FAQs</a></li>
       </ul>
     </nav>
+    <audio id="background-audio" aria-label="Background soundtrack" preload="none" loop controls hidden></audio>
     <div class="menu__actions">
       <button type="button" class="menu__doors">Return to the Doors</button>
       <button type="button" class="menu__close">Close</button>
@@ -132,23 +121,26 @@
   </div>
 
   <main id="main" tabindex="-1">
+    <script>document.getElementById('main').inert = document.documentElement.classList.contains('intro-active');</script>
     <section class="entrance" id="top" aria-labelledby="hero-title">
-      <div class="entrance__art" aria-hidden="true"></div>
-      <div class="entrance__veil" aria-hidden="true"></div>
+      <div class="entrance__scene">
+        <div class="entrance__art" aria-hidden="true"></div>
+        <div class="entrance__veil" aria-hidden="true"></div>
 
-      <div class="entrance__header">
-        <img class="hero__lockets" src="assets/art/lockets.svg" width="146" height="98" alt="A and Q heart lockets">
-        <h1 class="hero__title script" id="hero-title">Save The Date</h1>
-        <p class="hero__names">Quang <span class="amp">&amp;</span> Minh Anh</p>
-        <p class="hero__meta"><time datetime="2027-12-18">18</time> &amp; <time datetime="2027-12-19">19 December 2027</time></p>
-        <p class="hero__place">Hanoi, Vietnam</p>
-        <p class="hero__note">The city where our love began.</p>
-      </div>
+        <div class="entrance__header">
+          <img class="hero__lockets" src="assets/art/lockets.svg" width="146" height="98" alt="A and Q heart lockets">
+          <h1 class="hero__title script" id="hero-title">Save The Date</h1>
+          <p class="hero__names">Quang <span class="amp">&amp;</span> Minh Anh</p>
+          <p class="hero__meta"><time datetime="2027-12-18">18</time> &amp; <time datetime="2027-12-19">19 December 2027</time></p>
+          <p class="hero__place">Hanoi, Vietnam</p>
+          <p class="hero__note">The city where our love began.</p>
+        </div>
 
-      <div class="entrance__response" id="letter">
-        <p>Formal invitation to follow</p>
-        <a class="address-link js-open-letter-link" href="#letter" aria-haspopup="dialog">Kindly share your address with us</a>
-        <p class="address-offline">Please send your name and full mailing address to either of us in a private message.</p>
+        <div class="entrance__response" id="letter">
+          <p>Formal invitation to follow</p>
+          <a class="address-link js-open-letter-link" href="#letter" aria-haspopup="dialog">Kindly share your address with us</a>
+          <p class="address-offline">Please send your name and full mailing address to either of us in a private message.</p>
+        </div>
       </div>
     </section>
 
@@ -205,6 +197,7 @@
             <button type="button" class="seal" aria-controls="invite-card" aria-expanded="false" aria-label="Open wedding invitation">
               <span aria-hidden="true">AQ</span>
             </button>
+            <span class="envelope__hint" aria-hidden="true">Tap the seal to open</span>
           </div>
         </div>
 

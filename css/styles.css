@@ -345,9 +345,8 @@ a { color: inherit; }
   z-index: 50;
   overflow: hidden;
   cursor: pointer;
-  transition: opacity 1.45s cubic-bezier(0.4, 0, 0.2, 1) 1.55s;
 }
-.no-js .intro, .intro-done .intro { display: none; }
+.no-js:not(.intro-active) .intro, .intro-done .intro { display: none; }
 .intro-active body { overflow: hidden; }
 .intro.is-returning { animation: intro-return 0.65s var(--ease-lux) both; }
 @keyframes intro-return { from { opacity: 0; } to { opacity: 1; } }
@@ -489,7 +488,11 @@ a { color: inherit; }
   .intro:not(.is-opening) .intro__door:hover .intro__leaf--right { transform: rotateY(-7deg); }
 }
 
-.intro.is-opening { opacity: 0; pointer-events: none; }
+.intro.is-opening { animation: gate-reveal 3.4s both; pointer-events: none; }
+@keyframes gate-reveal {
+  0%, 40% { opacity: 1; animation-timing-function: ease-in-out; }
+  100% { opacity: 0; }
+}
 .intro.is-opening .intro__door:focus-visible { outline: none; }
 .intro.is-opening .intro__door:focus-visible::after { display: none; }
 .intro.is-opening .intro__glow { opacity: 0; }
@@ -517,6 +520,10 @@ main > section:not(.entrance), .footer {
 /* ------------------------------------------------------------ revealed Hanoi + interactive envelope */
 
 .entrance {
+  overflow: hidden;
+  background-color: var(--ivory);
+}
+.entrance__scene {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -524,16 +531,12 @@ main > section:not(.entrance), .footer {
   min-height: 100vh;
   min-height: max(46rem, 100svh);
   padding: calc(env(safe-area-inset-top) + 3.05rem) 1rem max(1.25rem, env(safe-area-inset-bottom));
-  background-color: var(--ivory);
-  overflow: hidden;
+  transform-origin: 50% 62%;
 }
 .entrance__art {
   position: absolute;
   inset: -6%;
   background: var(--paper) var(--portrait, url(../assets/photos/fountain-watercolor.webp)) center 15% / cover no-repeat;
-  transform-origin: 50% 25%;
-  transform: scale(1.04);
-  transition: transform 4.1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
 }
 .photo-edition { --portrait: url(../assets/photos/fountain-photo.webp); }
 .photo-edition .entrance__art { background-position: center 73%; }
@@ -631,30 +634,28 @@ main > section:not(.entrance), .footer {
 .js .address-offline { display: none; }
 .explore__note { max-width: 46ch; margin: 0.8rem auto 1.8rem; text-align: center; }
 
-.js:not(.intro-done) .entrance__art { will-change: transform; }
-.js:not(.intro-done):not(.is-revealed) .entrance__art { transform: scale(0.94); }
-.js:not(.intro-done):not(.is-revealed) .entrance__header > *,
-.js:not(.intro-done):not(.is-revealed) .hero__note,
-.js:not(.intro-done):not(.is-revealed) .entrance__response { opacity: 0; }
+.intro-active:not(.is-revealed) .entrance__scene { transform: scale(1.22); }
+.is-revealed .entrance__scene { animation: portrait-reveal 3.4s cubic-bezier(.42,0,.22,1) both; }
+@keyframes portrait-reveal {
+  0%, 8% { transform: scale(1.22); }
+  100% { transform: none; }
+}
+.intro-active:not(.is-revealed) .entrance__header { opacity: 0; }
+.intro-active .entrance__response { visibility: hidden; }
 .is-revealed .hero__title {
   -webkit-mask: linear-gradient(90deg, #000 42%, transparent 58%) 100% 0 / 250% 100% no-repeat;
   mask: linear-gradient(90deg, #000 42%, transparent 58%) 100% 0 / 250% 100% no-repeat;
-  animation: write 1.8s cubic-bezier(0.42, 0.05, 0.32, 1) 1.75s both;
+  animation: write 1.3s ease-in-out 1.55s both;
 }
-.is-revealed .entrance__header > :not(.hero__title),
-.is-revealed .hero__note,
-.is-revealed .entrance__response {
-  animation: rise 1.25s var(--ease-lux) 2.4s both;
+.is-revealed .entrance__header > :not(.hero__title) {
+  animation: fade 1s ease-in-out 1.95s both;
 }
-.is-revealed .entrance__response { animation-delay: 2.7s; }
+.intro-done .entrance__response { animation: link-arrival .25s ease-out; }
+@keyframes link-arrival { from { opacity: .7; } to { opacity: 1; } }
 
 @keyframes write {
   from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
   to { -webkit-mask-position: 0 0; mask-position: 0 0; }
-}
-@keyframes rise {
-  from { opacity: 0; transform: translateY(0.55rem) scale(0.94); }
-  to { opacity: 1; transform: none; }
 }
 
 /* ------------------------------------------------------------ Olive Cover + Rose-Red Interior Envelope (Card slides UP out of pocket!) */
@@ -717,6 +718,17 @@ body:has(.letter[open]) { overflow: hidden; }
   perspective: 1400px;
   filter: drop-shadow(0 20px 28px rgb(46 22 28 / 0.34));
 }
+.envelope[data-open='false'] { cursor: pointer; }
+.envelope__hint {
+  position: absolute;
+  inset: auto 0 7%;
+  z-index: 4;
+  color: var(--ivory);
+  text-align: center;
+  font-style: italic;
+  pointer-events: none;
+}
+.envelope[data-open='true'] .envelope__hint { visibility: hidden; }
 
 /* Bottom-anchored deep rose-red botanical envelope interior */
 .envelope__back {
@@ -778,6 +790,7 @@ body:has(.letter[open]) { overflow: hidden; }
   background: url(../assets/art/envelope-flap-liner.webp) 0 0 / 100% 100% no-repeat;
   transform: rotateX(180deg);
 }
+.envelope[data-open='false'] .envelope__flap-back { visibility: hidden; }
 .envelope__from {
   font-family: var(--smallcaps);
   font-size: calc(var(--env-w) * 0.028 + 0.36rem);
@@ -1422,16 +1435,18 @@ body:has(.letter[open]) { overflow: hidden; }
 /* ------------------------------------------------------------ reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
-  .intro { transition: opacity 0.4s ease; }
+  .intro.is-opening { animation: gate-dissolve .35s ease both; }
+  @keyframes gate-dissolve { from { opacity: 1; } to { opacity: 0; } }
   .intro__stage, .intro__leaf { transition: none; }
   .music-drawer { animation: none; }
   .letter[open] .envelope-stage { animation: fade 0.3s ease both; }
   .intro.is-opening .intro__stage,
   .intro.is-opening .intro__leaf--left,
   .intro.is-opening .intro__leaf--right { transform: none; }
-  .js:not(.intro-done):not(.is-revealed) .entrance__art, .entrance__art { inset: 0; transform: none; transition: none; }
-  .is-revealed .hero__title { -webkit-mask: none; mask: none; animation: fade 0.7s ease 0.25s both; }
-  .is-revealed .entrance__header > :not(.hero__title), .is-revealed .hero__note, .is-revealed .entrance__response { animation: fade 0.4s ease both; }
+  .intro-active:not(.is-revealed) .entrance__scene, .is-revealed .entrance__scene { animation: none; transform: none; }
+  .entrance__art { inset: 0; }
+  .is-revealed .hero__title { -webkit-mask: none; mask: none; animation: none; }
+  .is-revealed .entrance__header > :not(.hero__title), .intro-done .entrance__response { animation: none; }
   .envelope[data-open] :is(.envelope__flap, .letter-sheet, .seal, .rsvp-card) { transition: none; }
   .envelope[data-open] .rsvp-card { transform: none; }
   .polaroid, .faq summary::after { transition: opacity 0.35s ease; }

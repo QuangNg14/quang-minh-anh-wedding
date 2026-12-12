@@ -1,12 +1,10 @@
 import { getCountdown } from './countdown.js';
 import { WEDDING_START, VENUE_UTC_OFFSET_MINUTES, RSVP_ENDPOINT } from './config.js';
-import { initMusic } from './music.js';
+import { playOnFirstEntry } from './music.js';
 
 const root = document.documentElement;
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (sel, scope = document) => scope.querySelector(sel);
 const $$ = (sel, scope = document) => [...scope.querySelectorAll(sel)];
-const music = initMusic();
 
 /* ---------------------------------------------------------------- lace doors */
 
@@ -15,13 +13,12 @@ const topbar = $('.topbar');
 const main = $('#main');
 const doorBtn = $('.intro__door');
 let opening = false;
-let openTimer;
+let revealRun = 0;
 
 function showIntro() {
-  window.clearTimeout(openTimer);
+  revealRun++;
   if (menu.open) menu.close();
   if (letter.open) letter.close();
-  music.closeDrawer();
   root.classList.remove('intro-done', 'is-revealed');
   root.classList.add('intro-active');
   intro.classList.remove('is-opening');
@@ -35,30 +32,28 @@ function showIntro() {
 
 function finishIntro() {
   root.classList.add('intro-done');
-  root.classList.remove('intro-active');
+  root.classList.remove('intro-active', 'is-revealed');
   intro.classList.remove('is-returning');
   main.inert = false;
   topbar.inert = false;
+  main.focus({ preventScroll: true });
 }
 
-function openDoors({ immediate = false } = {}) {
+async function openDoors({ immediate = false } = {}) {
   if (opening && !immediate) return;
   opening = true;
+  const run = ++revealRun;
   intro.classList.remove('is-returning');
   if (immediate) {
-    window.clearTimeout(openTimer);
-    root.classList.remove('is-revealed');
     finishIntro();
-    main.focus({ preventScroll: true });
     return;
   }
-  music.enter();
+  playOnFirstEntry();
   intro.classList.add('is-opening');
   root.classList.add('is-revealed');
-  openTimer = window.setTimeout(() => {
-    finishIntro();
-    main.focus({ preventScroll: true });
-  }, reduceMotion.matches ? 450 : 3050);
+  // Follow the rendered fade, including reduced motion or disabled animations.
+  await Promise.allSettled(intro.getAnimations().map(animation => animation.finished));
+  if (run === revealRun) finishIntro();
 }
 
 intro.addEventListener('click', () => openDoors());
@@ -76,7 +71,6 @@ const menu = $('#menu');
 const menuBtn = $('.menu-btn');
 
 function openMenu(saved = false) {
-  music.closeDrawer();
   const receipt = $('.menu__receipt', menu);
   receipt.hidden = !saved;
   menu.querySelector('.js-open-letter-link').closest('li').hidden = saved;
@@ -102,11 +96,9 @@ const letter = $('#address-dialog');
 const envelope = $('.envelope', letter);
 const letterSheet = $('#invite-card');
 const letterControls = $$('[aria-controls="invite-card"]', letter);
-let unsealTimer;
 let returnFocus;
 
 function setEnvelopeOpen(open) {
-  clearTimeout(unsealTimer);
   envelope.dataset.open = String(open);
   letterSheet.setAttribute('aria-hidden', String(!open));
   letterSheet.inert = !open;
@@ -117,17 +109,20 @@ function presentLetter(trigger) {
   if (letter.open) return;
   returnFocus = menu.contains(trigger) ? menuBtn : trigger;
   if (menu.open) menu.close();
-  music.closeDrawer();
+  setEnvelopeOpen(false);
   letter.showModal();
   letter.scrollTop = 0;
-  unsealTimer = setTimeout(() => setEnvelopeOpen(true), reduceMotion.matches ? 0 : 1350);
 }
 
-$('.seal', letter).addEventListener('click', () => {
-  setEnvelopeOpen(true);
-  $('.rsvp-card', letter).focus({ preventScroll: true });
+envelope.addEventListener('click', (event) => {
+  if (envelope.dataset.open === 'false') {
+    setEnvelopeOpen(true);
+    $('.rsvp-card', letter).focus({ preventScroll: true });
+  } else if (event.target.closest('.envelope__flap')) {
+    setEnvelopeOpen(false);
+    $('.seal', letter).focus({ preventScroll: true });
+  }
 });
-$('.envelope__flap', letter).addEventListener('click', () => setEnvelopeOpen(envelope.dataset.open !== 'true'));
 $('.letter__dismiss', letter).addEventListener('click', () => letter.close());
 letter.addEventListener('click', e => { if (e.target === letter) letter.close(); });
 letter.addEventListener('close', () => {
@@ -286,16 +281,15 @@ for (const el of $$('.reveal')) io.observe(el);
 /* ---------------------------------------------------------------- start */
 
 window.__siteReady = true;
-// Recover cleanly if the head watchdog flipped to no-js on a slow connection.
 root.classList.replace('no-js', 'js');
 tick();
 updateScroll();
 if (root.classList.contains('intro-done')) {
   main.inert = false;
   topbar.inert = false;
-  if (location.hash === '#letter') presentLetter($('.address-link'));
 } else {
   root.classList.add('intro-active');
   main.inert = true;
   topbar.inert = true;
+  if (intro.classList.contains('is-opening')) openDoors();
 }

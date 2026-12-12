@@ -30,15 +30,15 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 
 ## Components
 
-- **Architectural Doors:** Full-bleed hand-painted watercolor 3-door villa facade (`frame.webp`) with zero left/right margins, floral urns, and an oval floral medallion crowned with intertwined burgundy **Q & A** letters. Desktop and wide screens show all three sage-olive wrought-iron doors edge-to-edge; narrow portrait phones frame the center arched main door and floral urns only. The two center leaves (`door-left.webp`, `door-right.webp`) swing inward below the fixed fanlight transom while the facade stays put and the fountain watercolor smoothly expands outward (`scale(0.94)` to `scale(1.04)`). The clickable “Save the date →” pill sits cleanly over the foreground stone steps.
+- **Architectural Doors:** A full-bleed watercolor villa with three sage-olive doors on desktop and a center-door crop on phones. The fixed upper gate is approved artwork: preserve its original burgundy lettering, flowers and stone arch. Do not redraw, replace or regenerate that design without the couple's explicit approval. The “Save the date →” control sits over the steps.
 - **Portrait:** Watercolor by default, with the original photographic treatment available at `?art=photo`. The names, place and date belong on the portrait, not on the doors.
-- **Interactive Envelope:** An olive-green cotton cover, bronze `AQ` seal and burgundy foliage lining without roses. The envelope rises, pauses, then slowly opens to a scrollable letter topped by the same heart lockets. A confirmed save leads to the section menu.
-- **Music:** The vinyl drawer contains the official Spotify player for Elvis Presley's *"Can't Help Falling in Love"*. A licensed `MUSIC_SRC` enables background playback on the door gesture and a separate one-click off control. Without one, guests choose Listen and press Play in Spotify.
+- **Interactive Envelope:** The address link presents a sealed olive envelope. Clicking the envelope or activating the seal or flap opens the letter; entering the site, waiting, or following `#letter` never unseals it. A confirmed save leads to the section menu.
+- **Music:** There is no music button on the invitation. A configured licensed local audio file plays on first entry, with native audio controls in the menu. Without a file, the site is silent.
 - **Stationery Sections:** Arched gold-rimmed portraits, polaroids with blush washi tape, 9-slice crochet-lace Wedding Weekend card, Hanoi travel postcard + Traveler's Pocket Guide (Vietnam e-visa & Grab), burgundy-pinned guidebook, FAQ accordion, and garden-rose garland footer (`garland.webp`).
 
 ## Motion
 
-- Clicking anywhere on the doors swings the center olive leaves inward while the facade stays stationary and the fountain watercolor behind them glides smoothly outward from inside the doorway (`scale(0.94)` to `scale(1.04)`). “Save The Date” writes from left to right while the remaining lettering comes forward. The envelope is not part of this reveal.
+- The leaves swing on fixed hinges. Behind them the fountain, lettering and invitation link share one camera move: a close view recedes to its natural size as the facade fades. The page becomes interactive when the fade finishes. Escape skips directly to the settled invitation; the envelope opens only on request.
 - The top bar `Doors` control smoothly brings the closed doors back without reloading; the envelope toggles open and closed repeatedly via a 3D flap rotation paired with a `grid-template-rows` slot expansion and vertical slide.
 - `prefers-reduced-motion: reduce` replaces 3D swings, sweeps, drawer slide-in, and vinyl spin with clean fades.
 - Seamless toroidal `paper.webp` provides cotton grain without tiling seams; animated assets ship as WebP bitmaps for smooth mobile compositing.

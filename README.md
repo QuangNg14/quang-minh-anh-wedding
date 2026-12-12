@@ -18,9 +18,11 @@ Open http://127.0.0.1:5173. Keep `--bind 127.0.0.1`: the server exposes the whol
 npm test
 ```
 
-Runs the countdown and address-receiver tests, including inserts into SQLite, using Node 22.13 or later.
+Run `npm test` locally before publishing frontend changes. It runs the Node tests and the Playwright guest journeys in **both Chromium and WebKit**; a browser failure fails the command. UI tests serve the site on loopback and do not submit guest information to Google or contact Spotify.
 
-For browser regressions, run `python tests/guest_motion.py -v` and `python tests/guest_music.py -v` with Python Playwright and its Chromium browser installed. Set `PW_BROWSER=webkit` to exercise WebKit, or `PW_CHANNEL=msedge` for installed Edge. The tests serve the checkout on loopback and do not send guest data or contact Spotify.
+The approved reference in `scripts/artwork/approved-gate-top.png` is locked. The test gate checks both the source fingerprint and the shipped artwork's lettering, flowers and stone arch against it. Do not update the reference or loosen the comparison to make a redesign pass.
+
+The gate requires Node 22.13+, Python Playwright, Pillow and NumPy (`python -m pip install playwright pillow numpy`, then `python -m playwright install chromium webkit`). To use installed Edge for the Chromium pass on Windows, set `$env:PW_CHANNEL='msedge'`. Use `npm run test:ui` for the two-browser suite alone.
 
 ## Configuration (`js/config.js`)
 
@@ -28,7 +30,7 @@ For browser regressions, run `python tests/guest_motion.py -v` and `python tests
 |---|---|
 | `WEDDING_START` | Countdown target (`2027-12-19T00:00:00+07:00`). Update when the exact ceremony time is confirmed. |
 | `RSVP_ENDPOINT` | Public submission URL for the couple’s private mailing list. Without it, guests send a private message themselves; there is no automatic delivery or browser storage. |
-| `MUSIC_SRC` | Optional licensed audio file. Opening the doors requests playback once; Turn off stops it, and replaying the doors does not restart it. Without a recording, entry is silent and Listen opens the official Spotify player. Guests press Play there; closing the player stops it. |
+| `MUSIC_SRC` | Relative path to an audio file licensed for public playback (for example `assets/audio/wedding.mp3`). Entry requests playback once. Native playback controls are in the menu only if configured; replaying the gate does not restart paused audio. Blank means silence, with no music buttons or external player. |
 
 ### Free Google Drive / Google Sheets setup (60 seconds, recommended)
 

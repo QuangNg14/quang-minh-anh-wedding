@@ -9,7 +9,5 @@ export const VENUE_UTC_OFFSET_MINUTES = 7 * 60;
 export const RSVP_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxJ9ai61xtwoteXXhqzYgrC3Rtp3Ab6Nt198HakHobq3HD5elQcFW2NXixtyphCByw/exec';
 
 // Optional: path to a licensed local audio file (e.g. 'assets/audio/cant-help-falling-in-love.mp3').
-// When blank, the Vinyl Music drawer uses Spotify's official embed for
-// Elvis Presley's "Can't Help Falling in Love".
+// Leave blank until a recording licensed for public web playback is available.
 export const MUSIC_SRC = '';
-export const SPOTIFY_EMBED_URL = 'https://open.spotify.com/embed/track/44AyOl4qVkzS48vBsbNXaC?utm_source=oembed&theme=0';
