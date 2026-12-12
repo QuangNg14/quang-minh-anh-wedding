@@ -39,6 +39,33 @@ class GuestMotion(unittest.TestCase):
         page.evaluate("document.fonts.ready")
         return page
 
+    def test_responsive_three_doors_on_desktop_and_main_door_only_on_phone(self):
+        desktop = self.page(1440, 900)
+        d_box = desktop.locator(".intro__door").bounding_box()
+        self.assertGreaterEqual(d_box["x"], 0)
+        self.assertLessEqual(d_box["x"] + d_box["width"], 1440)
+        self.assertEqual(desktop.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
+        phone = self.page(390, 844)
+        p_box = phone.locator(".intro__door").bounding_box()
+        left_leaf = phone.locator(".intro__leaf--left").bounding_box()
+        right_leaf = phone.locator(".intro__leaf--right").bounding_box()
+        # Flanking side doors occupy x=0..23.6% and x=75.1..100% of the facade; both sit off-screen on a phone.
+        self.assertLess(p_box["x"] + p_box["width"] * 0.236, 0)
+        self.assertGreater(p_box["x"] + p_box["width"] * 0.751, 390)
+        # Main center arched double doors sit centered and fully visible inside the phone viewport.
+        self.assertGreater(left_leaf["x"], 20)
+        self.assertLess(right_leaf["x"] + right_leaf["width"], 370)
+        self.assertEqual(phone.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
+        # Short phone viewport (e.g. Safari/in-app browser toolbars): side doors stay masked and CTA stays visible.
+        short_phone = self.page(375, 553)
+        frame_bg = short_phone.locator(".intro__frame").evaluate("e => getComputedStyle(e).backgroundImage")
+        self.assertIn("linear-gradient", frame_bg)
+        enter_box = short_phone.locator(".intro__enter").bounding_box()
+        self.assertLessEqual(enter_box["y"] + enter_box["height"], 553)
+        self.assertEqual(short_phone.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+
     def test_interrupted_door_reveal_and_replay(self):
         page = self.page()
         for _ in range(2):

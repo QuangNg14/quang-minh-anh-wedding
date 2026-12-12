@@ -42,31 +42,21 @@ function finishIntro() {
   topbar.inert = false;
 }
 
-// Smallest zoom placing every viewport corner inside the arched doorway of frame.webp (720x1040).
+// Smallest zoom placing every viewport corner inside the open center doorway below the fanlight of frame.webp (1222x832).
 function pushScale(stage) {
   const door = doorBtn.getBoundingClientRect();
-  const k = door.width / 720;
-  const left = door.left + 54 * k;
-  const right = door.left + 666 * k;
-  const spring = door.top + 324 * k;
-  const bottom = door.bottom;
+  const k = door.width / 1222;
+  const left = door.left + 466 * k;
+  const right = door.left + 749 * k;
+  const top = door.top + 331 * k;
+  const bottom = door.top + 745 * k;
   const cx = (left + right) / 2;
-  const rx = (right - left) / 2;
-  const ry = 190 * k;
-  const oy = (spring + bottom) / 2;
-  const inside = (x, y) => x >= left && x <= right && y <= bottom &&
-    (y >= spring || ((x - cx) / rx) ** 2 + ((y - spring) / ry) ** 2 <= 1);
-  const corners = [[0, 0], [innerWidth, 0], [0, innerHeight], [innerWidth, innerHeight]];
-  const fits = (s) => corners.every(([x, y]) => inside(cx + (x - cx) / s, oy + (y - oy) / s));
-  let lo = 1;
-  let hi = 40;
-  while (hi - lo > 0.01) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) hi = mid; else lo = mid;
-  }
+  const oy = (top + bottom) / 2;
+  const sx = Math.max(cx / Math.max(1, cx - left), (innerWidth - cx) / Math.max(1, right - cx));
+  const sy = Math.max(oy / Math.max(1, oy - top), (innerHeight - oy) / Math.max(1, bottom - oy));
   stage.style.setProperty('--ox', `${cx}px`);
   stage.style.setProperty('--oy', `${oy}px`);
-  return (hi * 1.04).toFixed(3);
+  return (Math.max(1, sx, sy) * 1.04).toFixed(3);
 }
 
 function openDoors({ immediate = false } = {}) {

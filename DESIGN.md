@@ -29,7 +29,7 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 
 ## Components
 
-- **Lace Doors:** Transparent olive leaves with antique brass doorknobs and ring knockers, framed by small bouquets of wine-red callas and blush trumpet lilies. The only caption is a clickable “Save the date” with a fine right arrow below the frame.
+- **Architectural Doors:** Three-door Beaux-Arts wrought-iron facade (`frame.webp`) in our olive-moss green over a bright blush-pink watercolor wash (`--intro-wall: #f7e2e8`). Wide screens show all three doors; narrow portrait phones frame the center arched main door only. The two olive center door leaves (`door-left.webp`, `door-right.webp`) swing inward below the fixed fanlight transom. The only caption is a clickable “Save the date” with a fine right arrow below the facade.
 - **Portrait:** Watercolor by default, with the original photographic treatment available at `?art=photo`. The names, place and date belong on the portrait, not on the doors.
 - **Interactive Envelope:** An olive-green cotton cover, bronze `AQ` seal and burgundy foliage lining without roses. The envelope rises, pauses, then slowly opens to a scrollable letter topped by the same heart lockets. A confirmed save leads to the section menu.
 - **Music:** The vinyl drawer contains the official Spotify player for Elvis Presley's *"Can't Help Falling in Love"*. A licensed `MUSIC_SRC` enables background playback on the door gesture and a separate one-click off control. Without one, guests choose Listen and press Play in Spotify.

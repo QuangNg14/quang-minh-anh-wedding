@@ -8,6 +8,7 @@
   --blush-mid: #dfbac5;
   --sage-mist: #ecefe3;
   --wall: #faf6ee;
+  --intro-wall: #f7e2e8;
 
   --olive: #5f6b3a;
   --olive-mid: #6d7846;
@@ -31,7 +32,7 @@
   --col: 46rem;
   --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-door: cubic-bezier(0.42, 0.04, 0.16, 1);
-  --frame-ratio: 0.6923;
+  --frame-ratio: 1.46875;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -361,7 +362,7 @@ a { color: inherit; }
 }
 
 .intro__door {
-  --fh: min(calc(96vh - 3.1rem), calc(96vw / var(--frame-ratio)), 62rem);
+  --fh: min(calc(95vh - 3.3rem), calc(96vw / var(--frame-ratio)), 54rem);
   position: relative;
   z-index: 1;
   flex: none;
@@ -371,13 +372,14 @@ a { color: inherit; }
   border: 0;
   background: none;
   cursor: pointer;
-  box-shadow: 0 0 0 100vmax var(--wall);
-  perspective: calc(var(--fh) * 2.35);
+  box-shadow: 0 0 0 100vmax var(--intro-wall);
+  perspective: calc(var(--fh) * 2.1);
   -webkit-tap-highlight-color: transparent;
 }
 @supports (height: 100svh) {
-  .intro__door { --fh: min(calc(96svh - 3.1rem), calc(96vw / var(--frame-ratio)), 62rem); }
+  .intro__door { --fh: min(calc(95svh - 3.3rem), calc(96vw / var(--frame-ratio)), 54rem); }
 }
+.intro__door:focus-visible { outline: 2px solid var(--rose-red); outline-offset: 6px; }
 .intro__enter {
   position: relative; z-index: 2;
   display: inline-flex; align-items: center; gap: 0.65rem; min-height: 44px;
@@ -386,12 +388,15 @@ a { color: inherit; }
   transition: opacity 0.3s ease;
 }
 .intro.is-opening .intro__enter { opacity: 0; }
-.intro__door:focus-visible { outline: 2px solid var(--rose-red); outline-offset: 6px; }
 
 .intro__glow {
   position: absolute;
-  inset: 13% 8% 0;
-  background: var(--wall) var(--paper-tex) center / 320px;
+  top: 22.1%;
+  left: 37.8%;
+  width: 23.9%;
+  height: 67.8%;
+  border-radius: 50% 50% 0 0 / 26% 26% 0 0;
+  background: radial-gradient(65% 58% at 50% 42%, #fffafc, #f7e8ec 72%, #f2dce2 100%);
   pointer-events: none;
   transition: opacity 0.9s ease 0.25s;
 }
@@ -403,18 +408,42 @@ a { color: inherit; }
 }
 .intro__frame { --art: url(../assets/art/frame.webp); inset: 0; z-index: 3; }
 
-/* Lace door leaves sit directly inside the arched doorway of frame.webp (54,134 to 666,1040 of 720x1040). */
+/* Center double door leaves below the fixed fanlight transom of frame.webp (1222x832). */
 .intro__leaf {
-  top: 12.885%;
+  top: 37.019%;
   z-index: 2;
-  width: 42.5%;
-  height: 87.115%;
+  height: 52.764%;
   backface-visibility: visible;
   transition: transform 3.3s var(--ease-door) 0.12s;
   will-change: transform;
 }
-.intro__leaf--left { --art: url(../assets/art/door-left.webp); left: 7.5%; transform-origin: 0 50%; }
-.intro__leaf--right { --art: url(../assets/art/door-right.webp); left: 50%; transform-origin: 100% 50%; }
+.intro__leaf--left { --art: url(../assets/art/door-left.webp); left: 37.807%; width: 12.193%; transform-origin: 0 50%; }
+.intro__leaf--right { --art: url(../assets/art/door-right.webp); left: 50%; width: 11.620%; transform-origin: 100% 50%; }
+
+/* On narrow portrait phones, zoom into the center arched main door only while hiding the flanking side doors. */
+@media (max-width: 47.99rem) and (max-aspect-ratio: 1/1) {
+  .intro__door { --fh: min(calc(94vh - 3.3rem), calc(100vw / 0.61)); }
+  @supports (height: 100svh) {
+    .intro__door { --fh: min(calc(94svh - 3.3rem), calc(100vw / 0.61)); }
+  }
+  /* Mask the flanking side-door bays into the blush wall so short viewports with browser toolbars still show only the center door. */
+  .intro__frame {
+    background:
+      linear-gradient(to right, var(--intro-wall) 0 24.5%, transparent 30% 70%, var(--intro-wall) 75.5% 100%),
+      var(--art) 0 0 / 100% 100% no-repeat;
+  }
+  .intro__door:focus-visible { outline: none; }
+  .intro__door:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 21% 37% 9.5% 37.2%;
+    z-index: 4;
+    border-radius: 50% 50% 0 0 / 26% 26% 0 0;
+    outline: 2px solid var(--rose-red);
+    outline-offset: 6px;
+    pointer-events: none;
+  }
+}
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .intro:not(.is-opening) .intro__door:hover .intro__leaf { transition-duration: 0.65s; transition-delay: 0s; }
@@ -424,6 +453,7 @@ a { color: inherit; }
 
 .intro.is-opening { opacity: 0; pointer-events: none; }
 .intro.is-opening .intro__door:focus-visible { outline: none; }
+.intro.is-opening .intro__door:focus-visible::after { display: none; }
 .intro.is-opening .intro__glow { opacity: 0; }
 .intro.is-opening .intro__stage { transform: scale(var(--push, 4)); }
 .intro.is-opening .intro__leaf--left { transform: rotateY(116deg); }

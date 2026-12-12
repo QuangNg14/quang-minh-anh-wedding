@@ -5,22 +5,33 @@ import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../scripts/address-receiver.gs', import.meta.url), 'utf8');
 
-function post(parameter, appendRow) {
+function post(parameter, appendRow, { sheetId = null, lastRow = 1 } = {}) {
+  const sheet = { getLastRow: () => lastRow, appendRow };
+  const book = { getSheetByName: () => null, getSheets: () => [sheet] };
   return JSON.parse(runInNewContext(`${source}\ndoPost({ parameter });`, {
     parameter,
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'fixture' }) },
-    SpreadsheetApp: { openById: () => ({ getSheetByName: () => ({ appendRow }) }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => sheetId }) },
+    SpreadsheetApp: {
+      openById: () => book,
+      getActiveSpreadsheet: () => book,
+    },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: text => ({ setMimeType: () => text }) },
   }));
 }
 
-test('acknowledges a row with literal guest text and the full multiline address', () => {
-  let written;
-  const result = post({ name: '=2+2', address: ' 12 Example St\nSample City\nCountry ', contact: '=contact' }, row => { written = row; });
+test('acknowledges a row with literal guest text and auto-adds headers on an empty sheet', () => {
+  const rows = [];
+  const result = post(
+    { name: '=2+2', address: ' 12 Example St\r\nSample City\r\nCountry ', contact: '=contact' },
+    row => rows.push(row),
+    { lastRow: 0 },
+  );
   assert.equal(result.ok, true);
-  assert.equal(written[1], "'=2+2");
-  assert.equal(written[2], "'12 Example St\nSample City\nCountry");
-  assert.equal(written[3], "'=contact");
+  assert.deepEqual(Array.from(rows[0]), ['Received', 'Name(s)', 'Mailing Address', 'Preferred Contact']);
+  assert.equal(rows[1][1], "'=2+2");
+  assert.equal(rows[1][2], "'12 Example St\nSample City\nCountry");
+  assert.equal(rows[1][3], "'=contact");
 });
 
 test('never acknowledges missing fields or a failed write as received', () => {

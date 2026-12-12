@@ -27,7 +27,7 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 ## Brand Commitments
 - Names: **Quang & Minh Anh** across the site, with **A & Q** (**AQ** on circular seals) inside the envelope and monograms.
 - Palette: olive-moss green, deep rose-red / burgundy, dusty blush pink, antique champagne gold, and seamless ivory cotton paper.
-- Botanical motifs: olive filigree doors, antique brass doorknobs, burgundy callas and pale trumpet lilies. The envelope uses foliage and the paired lockets, with no roses.
+- Botanical motifs: olive wrought-iron Beaux-Arts 3-door facade over bright blush-pink watercolor on entry; burgundy foliage and paired A & Q heart lockets on the envelope stationery (no roses on the envelope).
 - Curated couple photography (not a photo album); zero private material or third-party photos committed.
 
 ## Evidence on Hand
