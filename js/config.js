@@ -6,7 +6,7 @@ export const VENUE_UTC_OFFSET_MINUTES = 7 * 60;
 
 // Couple-owned D1 Worker /invitations endpoint or private-sheet receiver.
 // Without a receiver, guests share the address in a private message themselves.
-export const RSVP_ENDPOINT = '';
+export const RSVP_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxJ9ai61xtwoteXXhqzYgrC3Rtp3Ab6Nt198HakHobq3HD5elQcFW2NXixtyphCByw/exec';
 
 // Optional: path to a licensed local audio file (e.g. 'assets/audio/cant-help-falling-in-love.mp3').
 // When blank, the Vinyl Music drawer uses Spotify's official embed for
