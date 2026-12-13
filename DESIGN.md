@@ -36,7 +36,8 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 - **Music:** There is no music button on the invitation. A configured licensed local audio file plays on first entry, with native audio controls in the menu. Without a file, the site is silent.
 - **Stationery Sections:** Arched gold-rimmed portraits, polaroids with blush washi tape, 9-slice crochet-lace Wedding Weekend card, Hanoi travel postcard + Traveler's Pocket Guide (Vietnam e-visa & Grab), burgundy-pinned guidebook, FAQ accordion, and garden-rose garland footer (`garland.webp`).
 
-- **Desktop layout:** From `60rem`, section colors and paper grain span the viewport. Story photos sit beside their milestones; the weekend schedule, travel notes, and Hanoi guide use columns. The opening portrait keeps its original framing, and smaller screens keep the stacked invitation.
+- **Story camera:** An olive-and-ivory instant camera prints a portrait as its milestone appears. Dots and arrows navigate all seven memories without autoplay; arrow keys work in the navigation. Reduced motion swaps the print immediately. The camera sits above the story on phones and beside it on desktop.
+- **Desktop layout:** From `60rem`, section colors and paper grain span the viewport. The weekend schedule, travel notes, and Hanoi guide use columns. The opening portrait keeps its original framing, and smaller screens keep the stacked invitation.
 
 ## Motion
 

@@ -20,7 +20,7 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 
 ## Capabilities and Constraints
 - Countdown to December 19, 2027 in Hanoi time (UTC+7), without a technical midnight disclaimer note.
-- Invitation-details letter, presented by request. A private receiver saves names, mailing address and optional international contact; the section menu follows a confirmed save. With no receiver, guests can instead message either partner. Details are not persisted in the browser.
+- Invitation-details letter, presented by request. A private receiver saves the name(s) for the invitation. Mailing address and international contact are independently optional; the section menu follows a confirmed save. With no receiver, guests can instead message either partner. Details are not persisted in the browser.
 - Optional self-hosted soundtrack, with no external player or music button on the invitation.
 - Exact venue, times, dress code, and hotel recommendations remain to be announced and are never fabricated.
 

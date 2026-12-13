@@ -163,12 +163,12 @@
         <div class="entrance__response" id="letter">
           <p>Formal invitation to follow</p>
           <a class="address-link js-open-letter-link" href="#letter" aria-haspopup="dialog">Kindly share your address with us</a>
-          <p class="address-offline">Please send your name and full mailing address to either of us in a private message.</p>
+          <p class="address-offline">Please message either of us with the name(s) for your invitation. You can also include a mailing address or a way to reach you.</p>
         </div>
       </div>
     </section>
 
-      <dialog class="letter" id="address-dialog" aria-label="Share your mailing address">
+      <dialog class="letter" id="address-dialog" aria-label="Share your invitation details">
         <button type="button" class="letter__dismiss" aria-label="Close address envelope" autofocus>&times;</button>
         <div class="envelope-stage">
           <div class="envelope" data-open="false">
@@ -188,7 +188,7 @@
                 <section class="rsvp-card" tabindex="-1" aria-labelledby="rsvp-title">
                   <img class="rsvp-crest" src="assets/art/lockets.svg" width="146" height="98" alt="A and Q heart lockets">
                   <h2 class="rsvp-card__title script" id="rsvp-title">Help us send you an invitation</h2>
-                  <p class="rsvp-card__sub">We’re so happy to have you be part of this special chapter in our lives, and we can’t wait to bring everyone together in Hanoi. As we get ready for the big day, we’d love to know where to send your formal wedding invitation. Please share the name(s) and mailing address you’d like us to use.</p>
+                  <p class="rsvp-card__sub">We’re so happy to have you be part of this special chapter in our lives, and we can’t wait to bring everyone together in Hanoi. Please tell us whose name(s) to put on your invitation. If you’d like a paper invitation by mail, you can also leave your mailing address.</p>
 
                   <form class="rsvp-form" id="rsvp-form" method="post" novalidate>
                     <div class="field">
@@ -197,11 +197,11 @@
                     </div>
 
                     <div class="field">
-                      <label for="rsvp-address">Where should we send your invitation?</label>
-                      <textarea id="rsvp-address" name="address" rows="3" required autocomplete="street-address" maxlength="1500" placeholder="Street address, apartment/unit, city, state/province, postal code, country"></textarea>
+                      <label for="rsvp-address">Where should we mail your invitation? (optional)</label>
+                      <textarea id="rsvp-address" name="address" rows="3" autocomplete="street-address" maxlength="1500" placeholder="Street address, apartment/unit, city, state/province, postal code, country"></textarea>
                     </div>
                     <div class="field">
-                      <label for="rsvp-contact">For our friends and family outside the United States and Vietnam: While we’ll do our best to send printed invitations internationally, if we’re unable to reach you by mail, what’s the best way to share your invitation with you?</label>
+                      <label for="rsvp-contact">For our friends and family outside the United States and Vietnam: If we’re unable to reach you by mail, how else can we send your invitation? (optional)</label>
                       <textarea id="rsvp-contact" name="contact" rows="3" maxlength="500" placeholder="Email, WhatsApp, phone, Facebook Messenger, or another preferred contact method (optional)"></textarea>
                     </div>
                     <p class="address-help" id="address-help" role="status"></p>
@@ -247,6 +247,18 @@
     <!-- Our Story: Long Distance & Geography -->
     <section class="story" id="story" aria-labelledby="story-title">
       <h2 class="section-title script" id="story-title">Our Story</h2>
+      <div class="story__media" hidden>
+        <div class="story-camera">
+          <div class="story-camera__slot"></div>
+          <img class="story-camera__body" src="assets/art/story-camera.svg" width="360" height="180" alt="" loading="lazy">
+        </div>
+        <div class="story-controls" role="group" aria-label="Story navigation">
+          <button type="button" class="story-arrow" data-step="-1" aria-label="Previous milestone">←</button>
+          <span class="story-dots"></span>
+          <button type="button" class="story-arrow" data-step="1" aria-label="Next milestone">→</button>
+        </div>
+        <span class="story-status" role="status"></span>
+      </div>
       <ol class="story__list">
         <li class="moment reveal">
           <div>
@@ -265,18 +277,30 @@
           <p class="moment__route">Houston, TX ↔ Philadelphia, PA</p>
           <h3 class="moment__title script">First miles apart</h3>
           <p class="moment__text">Our long-distance chapter began with Quang in Houston, Texas and Minh Anh in Philadelphia, Pennsylvania — counting down the weeks and flying to meet each other every break.</p>
+          <button type="button" class="polaroid" data-full="assets/photos/crosswalk-900.webp" aria-label="View larger photo">
+            <img src="assets/photos/crosswalk-600.webp" width="600" height="900" alt="The two of us kissing on a crosswalk in our wedding clothes" loading="lazy">
+            <span class="polaroid__caption">Our wedding portraits</span>
+          </button>
         </li>
         <li class="moment reveal">
           <p class="moment__date"><time datetime="2024-07">July 2024</time></p>
           <p class="moment__route">Seattle, WA ↔ New York, NY</p>
           <h3 class="moment__title script">Coast to coast</h3>
           <p class="moment__text">We started our first full-time jobs on opposite sides of the country: Quang in Seattle and Minh Anh in New York. Every month, Quang boarded a cross-country flight to spend a week together.</p>
+          <button type="button" class="polaroid" data-full="assets/photos/colonnade-900.webp" aria-label="View larger photo">
+            <img src="assets/photos/colonnade-600.webp" width="600" height="900" alt="Walking hand in hand under the arches in our wedding clothes" loading="lazy">
+            <span class="polaroid__caption">From our wedding portraits</span>
+          </button>
         </li>
         <li class="moment reveal">
           <p class="moment__date"><time datetime="2025-07-29">July 29, 2025</time></p>
           <p class="moment__route">New York, NY</p>
           <h3 class="moment__title script">Finally under one roof</h3>
           <p class="moment__text">After four years of boarding passes and time zones, we closed the distance for good and moved in together in New York.</p>
+          <button type="button" class="polaroid" data-full="assets/photos/registration-2026-900.webp" aria-label="View larger photo">
+            <img src="assets/photos/registration-2026-600.webp" width="600" height="750" alt="Smiling with our vow booklets outside New York City Hall" loading="lazy">
+            <span class="polaroid__caption">City Hall portrait · 2026</span>
+          </button>
         </li>
         <li class="moment reveal">
           <div>
@@ -305,6 +329,10 @@
           <p class="moment__route">Hanoi, Vietnam</p>
           <h3 class="moment__title script">Home to Hanoi</h3>
           <p class="moment__text">From Houston and Philadelphia to Seattle and New York, every mile brings us back where our story started. We cannot wait to celebrate with you there.</p>
+          <button type="button" class="polaroid" data-full="assets/photos/fountain-photo.webp" aria-label="View larger photo">
+            <img src="assets/photos/fountain-photo.webp" width="1086" height="1448" alt="The two of us by a fountain in our wedding clothes" loading="lazy">
+            <span class="polaroid__caption">Quang &amp; Minh Anh</span>
+          </button>
         </li>
       </ol>
     </section>

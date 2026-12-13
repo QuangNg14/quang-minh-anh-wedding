@@ -34,7 +34,15 @@ test('acknowledges a row with literal guest text and auto-adds headers on an emp
   assert.equal(rows[1][3], "'=contact");
 });
 
-test('never acknowledges missing fields or a failed write as received', () => {
+test('stores the name-only form submission using the existing Sheets contract', () => {
+  const rows = [];
+  assert.equal(post({ name: 'Guest', address: 'Not provided' }, row => rows.push(row)).ok, true);
+  assert.deepEqual(Array.from(rows[0]).slice(1), ["'Guest", "'Not provided", '']);
+});
+
+test('never acknowledges invalid details or a failed write as received', () => {
   assert.equal(post({ name: ' ', address: 'Example' }, assert.fail).ok, false);
+  assert.equal(post({ name: 'Guest', address: 'a'.repeat(1501) }, assert.fail).ok, false);
+  assert.equal(post({ name: 'Guest', contact: 'a'.repeat(501) }, assert.fail).ok, false);
   assert.throws(() => post({ name: 'Guest', address: 'Example' }, () => { throw Error('write failed'); }), /write failed/);
 });

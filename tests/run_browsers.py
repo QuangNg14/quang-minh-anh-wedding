@@ -1,4 +1,4 @@
-"""Run the guest journeys in both browser engines. No live submissions."""
+"""Run the guest journeys across browser engines. No live submissions."""
 import os
 from pathlib import Path
 import subprocess
@@ -7,9 +7,9 @@ import sys
 
 if __name__ == "__main__":
     failures = []
-    for engine in ("chromium", "webkit"):
+    for engine in ("chromium", "webkit", "firefox"):
         env = dict(os.environ, PW_BROWSER=engine)
-        if engine == "webkit":
+        if engine != "chromium":
             env.pop("PW_CHANNEL", None)
         print(f"\nPlaywright: {env.get('PW_CHANNEL') or engine}", flush=True)
         result = subprocess.run(

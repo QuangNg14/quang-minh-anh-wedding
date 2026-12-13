@@ -24,7 +24,7 @@ export default {
       return typeof field === 'string' ? field.replace(/\r\n/g, '\n').trim() : '';
     };
     const name = value('name'), address = value('address'), contact = value('contact');
-    if (!name || !address || name.length > 200 || address.length > 1500 || contact.length > 500) return reply(422);
+    if (!name || name.length > 200 || address.length > 1500 || contact.length > 500) return reply(422);
 
     const result = await env.DB.prepare(
       'INSERT INTO invitations (name, mailing_address, preferred_contact) VALUES (?, ?, ?)'

@@ -692,7 +692,7 @@ main > section:not(.entrance), .footer {
 /* ------------------------------------------------------------ Address letter */
 
 .letter {
-  --env-w: min(90vw, 29rem, 110dvh);
+  --env-w: min(90vw, 29rem, 110vh);
   --env-h: calc(var(--env-w) * 0.62);
   --paper-w: min(calc(100% - 1rem), 40rem);
   position: fixed;
@@ -711,6 +711,9 @@ main > section:not(.entrance), .footer {
   overscroll-behavior: contain;
 }
 .letter[open] { display: block; }
+@supports (height: 100dvh) {
+  .letter { --env-w: min(90vw, 29rem, 110dvh); }
+}
 .letter::backdrop { background: rgb(50 42 32 / 0.64); }
 .letter__dismiss {
   position: fixed;
@@ -1056,6 +1059,10 @@ body:has(.letter[open]) { overflow: hidden; }
   margin: 1.9rem auto 0;
 }
 .countdown__unit { display: flex; flex-direction: column; align-items: center; padding: 0 0.25rem; }
+@media (max-width: 22rem) {
+  .countdown { padding-inline: .65rem; }
+  .countdown__label { letter-spacing: .12em; }
+}
 .countdown__unit + .countdown__unit { border-left: 1px solid rgb(235 208 141 / 0.35); }
 .countdown__num {
   font-size: clamp(2.5rem, 11vw, 4rem);
@@ -1142,6 +1149,72 @@ body:has(.letter[open]) { overflow: hidden; }
 }
 .polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .polaroid__caption { display: block; padding: 0.55rem 0 0.75rem; font: 400 1.48rem/1.1 var(--script); color: var(--ink-soft); }
+
+.story--camera {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+}
+.story__media { width: min(100%, 22rem); }
+.story-camera { position: relative; width: min(100%, 18rem); aspect-ratio: 1 / 1.22; margin-inline: auto; }
+.story-camera__body {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 .6rem .45rem rgb(54 34 28 / .22));
+}
+.story-camera__slot { position: absolute; inset: 0 0 34%; overflow: hidden; z-index: 1; }
+.story-camera__slot .polaroid {
+  display: flex;
+  flex-direction: column;
+  width: 67%;
+  height: calc(100% - 1rem);
+  margin: 1rem auto 0;
+  padding: .5rem .5rem 0;
+  transform: none;
+}
+.story-camera__slot .polaroid[hidden], .story--camera .moment[hidden] { display: none; }
+.story-camera__slot .polaroid::before, .story--camera .story__list::before, .story--camera .moment::before { content: none; }
+.story-camera__slot img { flex: 1; min-height: 0; height: 0; }
+.story-camera__slot .polaroid__caption { font-size: 1.24rem; padding: .3rem 0 .45rem; }
+.story-camera__slot .polaroid:focus-visible { outline-offset: -3px; }
+.story-controls, .story-dots { display: flex; align-items: center; justify-content: center; }
+.story-controls { margin-top: .75rem; }
+.story-controls button {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--rose-red);
+  height: 2.75rem;
+  cursor: pointer;
+}
+.story-arrow { width: 2.75rem; font-size: 1.5rem; }
+.story-dots button { display: grid; place-items: center; width: clamp(1.6rem, 7vw, 2rem); }
+.story-dots button::after { content: ''; width: .56rem; height: .56rem; border: 1px solid var(--olive); border-radius: 50%; }
+.story-dots button[aria-current='true']::after { background: var(--rose-red); border-color: var(--rose-red); }
+.story-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.story--camera .story__list { width: min(100%, 37rem); margin: 0; max-width: none; }
+.story--camera .moment { padding: 0; }
+
+@media (max-width: 39.99rem) {
+  .story--camera { padding-top: 2rem; gap: .75rem; }
+  .story-camera { width: min(100%, 15rem, 34vh); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .story-camera__slot .polaroid { animation: print-photo .82s cubic-bezier(.18,.69,.22,1) both; }
+  .story--camera .moment { animation: read-memory .55s .14s ease-out backwards; }
+}
+@keyframes print-photo {
+  from { transform: translateY(101%); }
+  to { transform: translateY(0); }
+}
+@keyframes read-memory {
+  from { opacity: 0; transform: translateY(.5rem); }
+  to { opacity: 1; transform: none; }
+}
 
 .js .reveal { opacity: 0; transform: translateY(1.6rem); }
 .js .reveal.is-visible { opacity: 1; transform: none; transition: opacity 0.95s var(--ease-lux), transform 0.95s var(--ease-lux); }
@@ -1274,7 +1347,7 @@ body:has(.letter[open]) { overflow: hidden; }
 .postcard__lines dt { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--olive); }
 .postcard__lines dd { margin-top: 0.12rem; }
 
-@media (40rem <= width < 60rem), (min-width: 75rem) {
+@media (min-width: 40rem) and (max-width: 59.99rem), (min-width: 75rem) {
   .postcard { grid-template-columns: 1fr 1.45fr; padding: 2.1rem; }
   .postcard__left { padding: 0.5rem 1.5rem 0 0; border-right: 1px solid rgb(95 107 58 / 0.25); }
   .postcard__right { position: relative; padding-top: 6.75rem; }
@@ -1448,14 +1521,15 @@ body:has(.letter[open]) { overflow: hidden; }
   }
   .countdown__title, .countdown__message { margin-top: 0; }
 
-  .story__list { max-width: 58rem; }
-  .moment:has(> .polaroid) {
-    display: grid;
-    grid-template-columns: 3fr 2fr;
-    gap: 3rem;
+  .story--camera {
+    grid-template-columns: minmax(0, 25rem) minmax(0, 31rem);
+    gap: 2rem clamp(3rem, 6vw, 6rem);
+    justify-content: center;
+    align-items: center;
   }
+  .story--camera .section-title { grid-column: 1 / -1; }
+  .story-camera { width: min(100%, 21rem); }
   .moment__text { max-width: 46ch; }
-  .moment .polaroid { width: min(100%, 16rem); margin: 0 auto; align-self: start; }
 
   .lace-card { max-width: 66rem; }
   .weekend-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; }

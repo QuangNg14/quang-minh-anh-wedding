@@ -18,11 +18,11 @@ Open http://127.0.0.1:5173. Keep `--bind 127.0.0.1`: the server exposes the whol
 npm test
 ```
 
-Run `npm test` locally before publishing frontend changes. It runs the Node tests and the Playwright guest journeys in **both Chromium and WebKit**; a browser failure fails the command. UI tests serve the site on loopback and do not submit guest information to Google or contact Spotify.
+Run `npm test` locally before publishing frontend changes. It runs the Node tests and the Playwright guest journeys in **Chromium, WebKit and Firefox**; a browser failure fails the command. UI tests serve the site on loopback and do not submit guest information to Google or contact Spotify.
 
 The approved reference in `scripts/artwork/approved-gate-top.png` is locked. The test gate checks both the source fingerprint and the shipped artwork's lettering, flowers and stone arch against it. Do not update the reference or loosen the comparison to make a redesign pass.
 
-The gate requires Node 22.13+, Python Playwright, Pillow and NumPy (`python -m pip install playwright pillow numpy`, then `python -m playwright install chromium webkit`). To use installed Edge for the Chromium pass on Windows, set `$env:PW_CHANNEL='msedge'`. Use `npm run test:ui` for the two-browser suite alone.
+The gate requires Node 22.13+, Python Playwright, Pillow and NumPy (`python -m pip install playwright pillow numpy`, then `python -m playwright install chromium webkit firefox`). To use installed Chrome or Edge for the Chromium pass on Windows, set `$env:PW_CHANNEL='chrome'` or `'msedge'`. Use `npm run test:ui` for the browser suite alone. WebKit covers Safari's rendering engine, not the native iOS or macOS Safari app.
 
 ## Configuration (`js/config.js`)
 
@@ -32,12 +32,15 @@ The gate requires Node 22.13+, Python Playwright, Pillow and NumPy (`python -m p
 | `RSVP_ENDPOINT` | Public submission URL for the couple’s private mailing list. Without it, guests send a private message themselves; there is no automatic delivery or browser storage. |
 | `MUSIC_SRC` | Relative path to an audio file licensed for public playback (for example `assets/audio/wedding.mp3`). Entry requests playback once. Native playback controls are in the menu only if configured; replaying the gate does not restart paused audio. Blank means silence, with no music buttons or external player. |
 
+Only the name(s) for the invitation are required. Guests may leave out the mailing address, the preferred contact for international delivery, or both.
+
 ### Free Google Drive / Google Sheets setup (60 seconds, recommended)
 
 1. Open [sheets.new](https://sheets.new) in **your personal Google account** (keep the sheet private in Google Drive).
 2. Click **Extensions > Apps Script**, paste `scripts/address-receiver.gs`, and click **Save**. No script properties or manual headers are required; the script auto-creates column headers (`Received`, `Name(s)`, `Mailing Address`, `Preferred Contact`) on the first submission.
 3. Click **Deploy > New deployment > Web app**, set **Execute as: Me** and **Who has access: Anyone**, and authorize. Copy the `/exec` URL into `RSVP_ENDPOINT` in `js/config.js` (never share the sheet link itself).
-4. Submit one fictional entry from the site while signed out of Google and confirm both the navigation receipt on screen and the new row in Google Sheets, then delete the test row.
+
+The configured Google web app expects a nonempty address. When a guest skips it, the site sends the literal `Not provided` to Apps Script, which displays that text in **Mailing Address**. Omitted **Preferred Contact** stays blank. This works with the existing receiver contract; no Google deployment or sheet changes are required. Use only the local tests for fictional submissions.
 
 ### Free private database alternative (Cloudflare D1)
 
@@ -46,7 +49,7 @@ Use the couple’s **personal Workers Free account**, not a work account or a pa
 1. In Cloudflare, create a D1 database for the wedding. Run `receiver/schema.sql` in its console.
 2. Create a Worker with the code in `receiver/worker.js`. Add a **D1 database binding** named `DB` pointing to the wedding database, then deploy the Worker. It accepts guest submissions only; there is no guest-list read route.
 3. Set `RSVP_ENDPOINT` to `https://<your-worker>.<your-subdomain>.workers.dev/invitations`. The Worker allows browser posts from `https://quangng14.github.io`; if the site moves, update that origin. The public endpoint is not a secret or a guarantee against spam; keep the database private and the account on the [free plan](https://developers.cloudflare.com/d1/platform/pricing/).
-4. From the published site, send a fictional submission and confirm the row in D1 before inviting guests. Only a successful write opens the navigation menu with a receipt. Keep the Worker endpoint and credentials distinct: no database token belongs in frontend code.
+4. When updating an existing D1 installation, redeploy the Worker; no table migration is needed. It writes an empty string for a missing mailing address, including on the original `NOT NULL` schema, and `NULL` for missing contact. Test fictional submissions locally. Only a successful write opens the navigation menu with a receipt. No database token belongs in frontend code.
 
 With no endpoint, the button opens the guest’s native share sheet, or copies a message for them to send to either partner. Neither action displays a receipt. The site does not read or retain old browser-only preview submissions.
 

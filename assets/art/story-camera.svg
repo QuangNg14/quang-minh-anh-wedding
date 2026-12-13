@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="180" viewBox="0 0 360 180">
+  <defs>
+    <linearGradient id="enamel" x2=".16" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#e4d8b8"/></linearGradient>
+    <linearGradient id="leather" x2="0" y2="1"><stop stop-color="#697448"/><stop offset="1" stop-color="#3d472d"/></linearGradient>
+    <radialGradient id="glass" cx=".35" cy=".27"><stop stop-color="#a4b9a3"/><stop offset=".35" stop-color="#4f6156"/><stop offset=".7" stop-color="#242e29"/><stop offset="1" stop-color="#101c19"/></radialGradient>
+    <pattern id="grain" width="5" height="4" patternUnits="userSpaceOnUse"><path d="m0 1 2 1m1 1 2-1" stroke="#e5d7a8" opacity=".14" fill="none"/></pattern>
+  </defs>
+  <path d="m6 42 17-28q3-5 11-5h290q8 0 12 6l18 27" fill="#d5c9ab" stroke="#897c60" stroke-width="2"/>
+  <path d="M58 19h244l5 8H53z" fill="#332f26" stroke="#b09b71" stroke-width="2"/>
+  <rect x="5" y="35" width="350" height="139" rx="14" fill="url(#enamel)" stroke="#887b61" stroke-width="2"/>
+  <path d="M6 97h348v62q0 12-13 12H19q-13 0-13-12z" fill="url(#leather)"/>
+  <path d="M6 97h348v62q0 12-13 12H19q-13 0-13-12z" fill="url(#grain)"/>
+  <path d="M9 96h342M13 163h333" stroke="#c7a45a" stroke-width="2"/>
+  <rect x="28" y="48" width="52" height="26" rx="6" fill="#b9ac8b" stroke="#81785e"/>
+  <rect x="34" y="53" width="40" height="15" rx="3" fill="url(#glass)"/>
+  <circle cx="309" cy="67" r="13" fill="#b69d6c"/><circle cx="309" cy="66" r="9" fill="#732e41"/>
+  <circle cx="181" cy="102" r="56" fill="#ded3b6" stroke="#948467" stroke-width="2"/>
+  <circle cx="181" cy="102" r="48" fill="#373a2f" stroke="#c3a773" stroke-width="3"/>
+  <circle cx="181" cy="102" r="41" fill="none" stroke="#847d64" stroke-width="4" stroke-dasharray="1 3"/>
+  <circle cx="181" cy="102" r="34" fill="url(#glass)" stroke="#b7a982" stroke-width="2"/>
+  <circle cx="181" cy="102" r="23" fill="none" stroke="#617369"/><ellipse cx="169" cy="89" rx="8" ry="4" fill="#d1dfd1" opacity=".7" transform="rotate(-32 169 89)"/>
+  <path d="M38 129h37m-37 5h25m-25 5h16" fill="none" stroke="#c5b790" stroke-width="2"/>
+  <text x="302" y="141" fill="#efdfb6" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="17">Q &amp; A</text>
+</svg>

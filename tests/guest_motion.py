@@ -47,7 +47,7 @@ class BrowserCase(unittest.TestCase):
 
 class GuestMotion(BrowserCase):
     def test_stationery_bands_and_story_photo_layout(self):
-        for width in (390, 960, 1440):
+        for width in (320, 390, 960, 1440):
             with self.subTest(width=width):
                 page = self.page(width, 900, "?intro=0", motion="reduce")
                 bands = page.locator("main > section:not(.entrance), main > footer")
@@ -57,29 +57,67 @@ class GuestMotion(BrowserCase):
                     self.assertAlmostEqual(box["x"], 0, delta=1)
                     self.assertAlmostEqual(box["width"], viewport, delta=1)
                 self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), viewport)
+                self.assertTrue(page.locator("#countdown").evaluate("e => e.scrollWidth <= e.clientWidth"))
 
                 if width >= 960:
                     title = page.locator(".postcard__title")
                     lines = title.evaluate("e => e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)")
                     self.assertLess(lines, 2.1, "The postcard heading should fit in at most two lines")
 
-                for moment in page.locator(".moment").filter(has=page.locator(".polaroid")).all():
-                    text = moment.locator(".moment__text").bounding_box()
-                    photo = moment.locator(".polaroid").bounding_box()
-                    if width == 390:
-                        self.assertGreater(photo["y"], text["y"] + text["height"])
-                    else:
-                        self.assertGreater(photo["x"], text["x"] + text["width"])
-                        self.assertLess(photo["y"], text["y"] + text["height"])
-                        self.assertGreater(photo["y"] + photo["height"], text["y"])
+                camera = page.locator(".story__media").bounding_box()
+                text = page.locator(".moment:visible").bounding_box()
+                if width < 960:
+                    self.assertGreaterEqual(text["y"], camera["y"] + camera["height"])
+                else:
+                    self.assertGreater(text["x"], camera["x"] + camera["width"])
+                    self.assertLess(text["y"], camera["y"] + camera["height"])
 
                 for group in (".weekend-item", ".guide-block", ".explore__group"):
                     first, second = [page.locator(group).nth(i).bounding_box() for i in range(2)]
-                    if width == 390:
+                    if width < 960:
                         self.assertGreaterEqual(second["y"], first["y"] + first["height"] - 1)
                     else:
                         self.assertAlmostEqual(first["y"], second["y"], delta=1)
                         self.assertGreater(second["x"], first["x"] + first["width"])
+
+    def test_camera_print_and_matching_text_follow_navigation(self):
+        page = self.page(390, 844, "?intro=0")
+        dots = page.locator(".story-dots button")
+        photo = page.locator(".story-camera__slot .polaroid:visible")
+        moment = page.locator(".moment:visible")
+        camera = page.locator(".story-camera__body")
+        expect(dots).to_have_count(7)
+        sources = set()
+        for i, dot in enumerate(dots.all()):
+            dot.click()
+            expect(dot).to_have_attribute("aria-current", "true")
+            expect(moment).to_have_count(1)
+            expect(photo).to_have_count(1)
+            expect(dot).to_have_attribute("aria-label", "Show " + moment.locator("h3").inner_text())
+            sources.add(photo.locator("img").get_attribute("src"))
+        self.assertEqual(len(sources), 7)
+        dots.last.press("ArrowRight")
+        expect(dots.first).to_be_focused()
+        page.get_by_role("button", name="Previous milestone").click()
+        expect(dots.last).to_have_attribute("aria-current", "true")
+        page.get_by_role("button", name="Next milestone").click()
+        before = camera.bounding_box()
+        positions = photo.evaluate("""e => {
+            const print = e.getAnimations().find(a => a.animationName === 'print-photo');
+            print.pause();
+            return [0, 360, 820].map(t => {
+                print.currentTime = t;
+                return e.getBoundingClientRect().top;
+            });
+        }""")
+        self.assertGreater(positions[0], positions[1])
+        self.assertGreater(positions[1], positions[2])
+        self.assertEqual(before, camera.bounding_box())
+        page.emulate_media(reduced_motion="reduce")
+        dots.nth(1).click()
+        self.assertFalse(photo.evaluate("e => e.getAnimations().some(a => a.animationName === 'print-photo')"))
+        photo.click()
+        expect(page.locator(".lightbox img")).to_have_attribute("src", photo.get_attribute("data-full"))
 
     def test_responsive_three_doors_on_desktop_and_main_door_only_on_phone(self):
         # Desktop: full-bleed 3-door villa facade spans edge-to-edge (zero left/right margins), with all 3 doors visible.
@@ -255,7 +293,7 @@ class GuestMotion(BrowserCase):
         page.locator(".intro__enter").tap()
         expect(page.locator("#intro.is-opening")).to_be_visible(timeout=800)
         held.pop().continue_()
-        expect(page.locator("#intro")).to_be_hidden()
+        expect(page.locator("#intro")).to_be_hidden(timeout=8000)
         expect(page.locator("#main")).to_be_focused()
         page.locator(".address-link").tap()
         expect(page.locator("#address-dialog")).to_be_visible()
@@ -269,7 +307,7 @@ class GuestMotion(BrowserCase):
         page.wait_for_timeout(2850)
         expect(page.locator("#intro")).to_be_visible()
         page.locator(".intro__enter").press("Enter")
-        expect(page.locator("#intro")).to_be_hidden()
+        expect(page.locator("#intro")).to_be_hidden(timeout=8000)
         expect(page.locator(".address-offline")).to_be_visible()
         held.pop().continue_()
         page.wait_for_function("window.__siteReady === true")
@@ -313,9 +351,9 @@ class GuestMotion(BrowserCase):
         page.locator(".letter__dismiss").tap()
         expect(page.locator(".address-link")).to_be_focused()
 
-    def letter_with_local_receiver(self, width=390, height=844, motion="no-preference"):
+    def letter_with_local_receiver(self, width=390, height=844, motion="no-preference", *, endpoint=None):
         page = self.page(width, height, "?intro=0", motion)
-        endpoint = self.url + "fixture-invitations"
+        endpoint = endpoint or self.url + "fixture-invitations"
         def config(route):
             source = (Path(__file__).resolve().parents[1] / "js" / "config.js").read_text(encoding="utf-8")
             import re
@@ -422,7 +460,9 @@ class GuestMotion(BrowserCase):
         page.locator(".address-link").click()
         page.locator(".seal").press("Enter")
         page.locator("#rsvp-name").fill("Test household")
-        page.locator("#rsvp-address").fill("Test address")
+        for field in ("address", "contact"):
+            self.assertFalse(page.locator(f"#rsvp-{field}").evaluate("e => e.required"))
+            expect(page.get_by_label("optional").and_(page.locator(f"#rsvp-{field}"))).to_have_count(1)
         page.locator(".rsvp-submit").click()
         expect(page.locator(".rsvp-submit")).to_be_disabled()
         page.evaluate("""() => {
@@ -432,9 +472,29 @@ class GuestMotion(BrowserCase):
                 if (['transform', 'translate', 'grid-template-rows', 'clip-path'].includes(e.propertyName)) returnMotion.push(e.propertyName);
             });
         }""")
-        pending.pop().fulfill(json={"ok": True})
+        request = pending.pop()
+        from urllib.parse import parse_qs
+        self.assertEqual(parse_qs(request.request.post_data, keep_blank_values=True), {"name": ["Test household"]})
+        request.fulfill(json={"ok": True})
         expect(page.locator(".menu__receipt")).to_be_focused()
         self.assertEqual(page.evaluate("returnMotion"), [])
+
+    def test_name_only_satisfies_legacy_google_receiver(self):
+        from urllib.parse import parse_qs
+        page, pending = self.letter_with_local_receiver(motion="reduce", endpoint="https://script.google.com/macros/s/local-fixture/exec")
+        page.locator(".address-link").tap()
+        page.locator(".seal").tap()
+        page.locator("#rsvp-name").fill("Test household")
+        page.locator(".rsvp-submit").click()
+        expect(page.locator(".rsvp-submit")).to_be_disabled()
+        route = pending.pop()
+        self.assertEqual(route.request.method, "POST")
+        self.assertTrue(route.request.headers["content-type"].startswith("application/x-www-form-urlencoded"))
+        fields = parse_qs(route.request.post_data, keep_blank_values=True)
+        self.assertEqual(fields, {"name": ["Test household"], "address": ["Not provided"]})
+        # The existing Apps Script rejects requests missing either name or address.
+        route.fulfill(json={"ok": all(fields.get(key, [""])[0].strip() for key in ("name", "address"))})
+        expect(page.locator(".menu__receipt")).to_be_focused()
 
     def test_letter_deep_link_requires_activation_and_supports_keyboard(self):
         page = self.page(1440, 900, "#letter")

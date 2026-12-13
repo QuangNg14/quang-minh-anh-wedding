@@ -188,25 +188,19 @@ rsvpForm.addEventListener('submit', async (e) => {
     rsvpForm.elements.name.focus();
     return;
   }
-  if (!address) {
-    rsvpError.textContent = 'Please share your mailing address so we can send your invitation.';
-    rsvpError.hidden = false;
-    rsvpForm.elements.address.focus();
-    return;
-  }
 
   submitBtn.disabled = true;
   copyBtn.disabled = true;
   for (const field of addressFields) field.readOnly = true;
   try {
     if (!RSVP_ENDPOINT) {
-      const text = `Our wedding invitation details:\n${name}\n${address}${contact ? `\nPreferred contact: ${contact}` : ''}`;
+      const text = ['Our wedding invitation details:', name, address, contact && `Preferred contact: ${contact}`].filter(Boolean).join('\n');
       if (navigator.share && e.submitter !== copyBtn) {
         await navigator.share({ text });
         if (current()) help.textContent = 'If you sent the message to either of us, you’re all set. Nothing is stored on this page.';
       } else {
         await navigator.clipboard.writeText(text);
-        if (current()) help.textContent = 'Copied, not sent. Paste the address into your private chat with Quang or Minh Anh and press Send.';
+        if (current()) help.textContent = 'Copied, not sent. Paste your details into your private chat with Quang or Minh Anh and press Send.';
       }
       return;
     }
@@ -214,7 +208,9 @@ rsvpForm.addEventListener('submit', async (e) => {
     // URLSearchParams sends application/x-www-form-urlencoded (no CORS preflight, populates Apps Script event.parameter).
     const body = new URLSearchParams();
     body.set('name', name);
-    body.set('address', address);
+    if (address) body.set('address', address);
+    // The deployed Apps Script requires a nonempty address column.
+    else if (new URL(RSVP_ENDPOINT, document.baseURI).hostname === 'script.google.com') body.set('address', 'Not provided');
     if (contact) body.set('contact', contact);
     const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body, signal: AbortSignal.timeout(15000) });
     if (!res.ok || (await res.json()).ok !== true) throw new Error('Unconfirmed submission');
@@ -234,11 +230,11 @@ rsvpForm.addEventListener('submit', async (e) => {
     if (letterVisit !== visit) return;
     if (!RSVP_ENDPOINT && error.name === 'AbortError') {
       help.textContent = copyBtn.hidden ? 'Nothing was sent. You can try sharing again.' :
-        'Nothing was sent. Try sharing again, or copy your address for a message.';
+        'Nothing was sent. Try sharing again, or copy your details for a message.';
       return;
     }
     rsvpError.textContent = RSVP_ENDPOINT ? 'We couldn’t confirm delivery. Try again, or message either of us privately.' :
-      'Please copy your name and address from the fields and send them to either of us in a private message.';
+      'Please copy your details from the form and send them to either of us in a private message.';
     rsvpError.hidden = false;
   } finally {
     submitBtn.disabled = false;
@@ -277,6 +273,54 @@ function tick() {
 }
 
 /* ---------------------------------------------------------------- photo lightbox */
+
+const story = $('#story');
+const moments = $$('.moment', story);
+const prints = moments.map(moment => $('.polaroid', moment));
+const dots = $('.story-dots', story);
+let momentIndex = 0;
+
+async function selectMoment(index) {
+  const target = (index + moments.length) % moments.length;
+  momentIndex = target;
+  const image = prints[target].querySelector('img');
+  image.loading = 'eager';
+  if (story.classList.contains('story--camera') && !image.complete) {
+    try { await Promise.race([image.decode(), new Promise(resolve => setTimeout(resolve, 900))]); }
+    catch { /* Still show the milestone and the image's alternative text. */ }
+    if (target !== momentIndex) return;
+  }
+  moments.forEach((moment, i) => {
+    const active = i === momentIndex;
+    moment.hidden = !active;
+    prints[i].hidden = !active;
+    dots.children[i].setAttribute('aria-current', String(active));
+  });
+  $('.story-status', story).textContent =
+    `${momentIndex + 1} of ${moments.length}: ${$('.moment__title', moments[momentIndex]).textContent}`;
+}
+
+for (const [i, moment] of moments.entries()) {
+  const dot = document.createElement('button');
+  dot.type = 'button';
+  dot.setAttribute('aria-label', `Show ${$('.moment__title', moment).textContent}`);
+  dot.addEventListener('click', () => selectMoment(i));
+  dots.append(dot);
+  $('.story-camera__slot', story).append(prints[i]);
+  moment.classList.remove('reveal');
+}
+for (const arrow of $$('.story-arrow', story)) {
+  arrow.addEventListener('click', () => selectMoment(momentIndex + Number(arrow.dataset.step)));
+}
+$('.story-controls', story).addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  selectMoment(momentIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+  dots.children[momentIndex].focus();
+});
+selectMoment(0);
+story.classList.add('story--camera');
+$('.story__media', story).hidden = false;
 
 const lightbox = $('.lightbox');
 for (const btn of $$('.polaroid')) {

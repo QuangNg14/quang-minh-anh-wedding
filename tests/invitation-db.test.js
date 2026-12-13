@@ -12,27 +12,31 @@ function request(fields) {
   });
 }
 
-test('stores the invitation details in SQLite, with or without an international contact', async () => {
+test('stores the name in SQLite with either, both or neither optional detail', async () => {
   const db = new DatabaseSync(':memory:');
   try {
     db.exec(readFileSync(new URL('../receiver/schema.sql', import.meta.url), 'utf8'));
     const env = { DB: { prepare: sql => ({ bind: (...args) => ({
       run: () => ({ success: db.prepare(sql).run(...args).changes === 1 }),
     }) }) } };
-    for (const contact of ['Chat: sample', '']) {
-      const response = await worker.fetch(request({ name: ' Sample household ', address: '12 Sample St\nCountry', contact }), env);
+    const address = '12 Sample St\nCountry', contact = 'Chat: sample';
+    for (const fields of [{ address, contact }, { address }, { address: ' ', contact }, {}]) {
+      const response = await worker.fetch(request({ name: ' Sample household ', ...fields }), env);
       assert.equal(response.status, 201);
       assert.deepEqual(await response.json(), { ok: true });
     }
     const rows = db.prepare('SELECT * FROM invitations ORDER BY id').all();
     assert.deepEqual(rows.map(r => [r.name, r.mailing_address, r.preferred_contact]), [
-      ['Sample household', '12 Sample St\nCountry', 'Chat: sample'], ['Sample household', '12 Sample St\nCountry', null],
+      ['Sample household', address, contact], ['Sample household', address, null],
+      ['Sample household', '', contact], ['Sample household', '', null],
     ]);
   } finally { db.close(); }
 });
 
 test('rejects invalid details and does not expose a guest list', async () => {
-  assert.equal((await worker.fetch(request({ name: 'Guest', address: ' ' }), {})).status, 422);
+  for (const fields of [{ name: ' ', address: 'Example' }, { name: 'Guest', address: 'a'.repeat(1501) }, { name: 'Guest', contact: 'a'.repeat(501) }]) {
+    assert.equal((await worker.fetch(request(fields), {})).status, 422);
+  }
   assert.equal((await worker.fetch(new Request('https://wedding.example/invitations'), {})).status, 405);
   const unapproved = request({ name: 'Test', address: 'Test address' });
   unapproved.headers.set('Origin', 'https://other.example');
