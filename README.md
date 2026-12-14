@@ -2,7 +2,22 @@
 
 The wedding website for Quang and Minh Anh. It is a static site (plain HTML, CSS, and ES modules) with no runtime dependencies.
 
-The doors part onto a fountain portrait, followed by a handwritten **Save The Date** and the wedding details. The save the date is for **18–19 December 2027**; the ceremony, countdown, and calendar event are on **19 December**. Guests click the envelope to bring the form fully into view. After the receiver confirms that their details were saved, the letter returns to its envelope. This is for mailing invitations, not attendance RSVPs.
+Guests unlock the invitation, then the doors part onto a fountain portrait and a handwritten **Save The Date**. The wedding weekend is **18–19 December 2027**; the countdown and calendar event point to the **4 PM vows on December 19** in Hanoi. Guests click the envelope to open the form. After the receiver confirms that their details were saved, the letter returns to its envelope. This is for sending invitations, not attendance RSVPs.
+
+## Editing the invitation
+
+GitHub Pages serves `index.html` and an encrypted `assets/invitation.bin`. The browser decrypts the invitation locally using Web Crypto (PBKDF2-SHA256 and AES-GCM). The password is not sent to the receiver or saved by the site. This is a shared password, not per-guest access control. The public artwork, previously published photos, calendar, and Git history are not protected by it.
+
+From the repository root in PowerShell 7, use the current wedding password. `open` creates the ignored `_private/invitation.html` and will not overwrite it. Skip `open` if you already have the current editable copy. After editing, `seal` verifies the password against the existing encrypted file before replacing it. Never publish the plaintext, password, or original feedback.
+
+```powershell
+$env:WEDDING_PASSWORD = Read-Host 'Wedding password' -MaskInput
+node scripts\invitation.js open
+# Edit _private\invitation.html locally.
+node scripts\invitation.js seal
+npm test
+Remove-Item Env:WEDDING_PASSWORD
+```
 
 ## Run it locally
 
@@ -18,7 +33,7 @@ Open http://127.0.0.1:5173. Keep `--bind 127.0.0.1`: the server exposes the whol
 npm test
 ```
 
-Run `npm test` locally before publishing frontend changes. It runs the Node tests and the Playwright guest journeys in **Chromium, WebKit and Firefox**; a browser failure fails the command. UI tests serve the site on loopback and do not submit guest information to Google or contact Spotify.
+Run `npm test` locally before publishing frontend changes. It runs the Node tests and the Playwright guest journeys in **Chromium, WebKit and Firefox**; a browser failure fails the command. Browser tests prompt for the wedding password if `WEDDING_PASSWORD` is unset. They serve the site on loopback and do not submit guest information to Google or contact Spotify.
 
 The approved reference in `scripts/artwork/approved-gate-top.png` is locked. The test gate checks both the source fingerprint and the shipped artwork's lettering, flowers and stone arch against it. Do not update the reference or loosen the comparison to make a redesign pass.
 
@@ -28,11 +43,11 @@ The gate requires Node 22.13+, Python Playwright, Pillow and NumPy (`python -m p
 
 | Setting | Purpose |
 |---|---|
-| `WEDDING_START` | Countdown target (`2027-12-19T00:00:00+07:00`). Update when the exact ceremony time is confirmed. |
+| `WEDDING_START` | Countdown target (`2027-12-19T16:00:00+07:00`). |
 | `RSVP_ENDPOINT` | Public submission URL for the couple’s private mailing list. Without it, guests send a private message themselves; there is no automatic delivery or browser storage. |
 | `MUSIC_SRC` | Relative path to an audio file licensed for public playback (for example `assets/audio/wedding.mp3`). Entry requests playback once. Native playback controls are in the menu only if configured; replaying the gate does not restart paused audio. Blank means silence, with no music buttons or external player. |
 
-Only the name(s) for the invitation are required. Guests may leave out the mailing address, the preferred contact for international delivery, or both.
+Guests enter their invitation name(s), email and phone. Mailing address and preferred digital channel are independently optional. Email, phone and any digital delivery instructions share the existing **Preferred Contact** cell as labeled lines.
 
 ### Free Google Drive / Google Sheets setup (60 seconds, recommended)
 
@@ -40,7 +55,7 @@ Only the name(s) for the invitation are required. Guests may leave out the maili
 2. Click **Extensions > Apps Script**, paste `scripts/address-receiver.gs`, and click **Save**. No script properties or manual headers are required; the script auto-creates column headers (`Received`, `Name(s)`, `Mailing Address`, `Preferred Contact`) on the first submission.
 3. Click **Deploy > New deployment > Web app**, set **Execute as: Me** and **Who has access: Anyone**, and authorize. Copy the `/exec` URL into `RSVP_ENDPOINT` in `js/config.js` (never share the sheet link itself).
 
-The configured Google web app expects a nonempty address. When a guest skips it, the site sends the literal `Not provided` to Apps Script, which displays that text in **Mailing Address**. Omitted **Preferred Contact** stays blank. This works with the existing receiver contract; no Google deployment or sheet changes are required. Use only the local tests for fictional submissions.
+The configured Google web app expects a nonempty address. When a guest skips it, the site sends the literal `Not provided` to Apps Script, which displays that text in **Mailing Address**. This works with the existing receiver contract; no Google deployment or sheet changes are required. Use only the local tests for fictional submissions.
 
 ### Free private database alternative (Cloudflare D1)
 
@@ -56,7 +71,7 @@ With no endpoint, the button opens the guest’s native share sheet, or copies a
 ## Art and photos
 
 - `python scripts/build_facade_doors.py` builds the full-bleed 3-door watercolor villa facade with zero left/right margins, intertwined burgundy Q & A crest, swinging olive leaves, and fallback surround (`assets/art/frame.webp`, `door-left.webp`, `door-right.webp`, `wall-bg.webp`) from `_private/originals/heic-design.png`.
-- `scripts/draw_art.py` generates the botanical envelope, seal, garland, lace border, stamp, and seamless cotton paper texture. The hero uses the couple’s fountain portrait rather than the lake-and-tower illustration.
+- The envelope layers (`invitation-*.webp`) and camera (`story-camera.webp`) are cropped from the supplied artwork. `scripts/draw_art.py` generates the lace border and seamless cotton paper texture. The hero uses the couple’s fountain portrait rather than the lake-and-tower illustration.
 - `python scripts/paint_fountain.py` exports both portrait editions (`fountain-watercolor.webp` from `_private/originals/fountain-watercolor-source.png` and `fountain-photo.webp` from `_private/notion-review/background.jpg`) without metadata.
 - `scripts/optimize_photos.py` resizes, warm-grades, and strips metadata from the couple's photos (`_private/originals/` -> `assets/photos/`).
 - The countdown uses the supplied crosswalk wedding portrait in two metadata-free WebP sizes, 600 and 900 pixels wide.

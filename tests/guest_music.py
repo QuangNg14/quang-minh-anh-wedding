@@ -46,6 +46,7 @@ class GuestAudio(BrowserCase):
         page.route("**/js/config.js", config)
         page.route("blob:" + self.url + "**", lambda route: route.continue_())
         page.reload()
+        self.unlock(page)
         page.wait_for_function("window.__siteReady === true")
         audio = page.locator("audio")
         self.assertTrue(audio.evaluate("e=>e.paused"))

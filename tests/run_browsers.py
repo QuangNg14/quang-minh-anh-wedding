@@ -1,11 +1,14 @@
 """Run the guest journeys across browser engines. No live submissions."""
 import os
+from getpass import getpass
 from pathlib import Path
 import subprocess
 import sys
 
 
 if __name__ == "__main__":
+    if not os.environ.get("WEDDING_PASSWORD"):
+        os.environ["WEDDING_PASSWORD"] = getpass("Wedding password for local browser tests: ")
     failures = []
     for engine in ("chromium", "webkit", "firefox"):
         env = dict(os.environ, PW_BROWSER=engine)

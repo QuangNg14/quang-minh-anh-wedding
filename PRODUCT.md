@@ -10,19 +10,19 @@ web
 Wedding guests opening a shared link, primarily on phones, travelling to or celebrating in Hanoi on December 19, 2027. Quang and Minh Anh own and maintain the site.
 
 ## Product Purpose
-An English-language save the date and destination guide for Quang & Minh Anh’s Hanoi wedding weekend, 18–19 December 2027. Guests can share a mailing address for their paper invitation, read the couple’s long-distance story and plan a day in their home city. Attendance is requested with the formal invitation, not here.
+An English-language save the date for Quang & Minh Anh’s Hanoi wedding weekend, 18–19 December 2027. Guests can share delivery details for a printed or digital invitation, read the couple’s story and find travel guidance in the FAQs. Attendance is requested with the formal invitation, not here.
 
 ## Positioning
-A custom-coded luxury stationery experience rather than a generic template: laser-cut olive lace doors with antique brass doorknobs, an olive-green envelope lined in deep rose-red botanicals with a rising **A & Q** invitation card, and curated editorial moments.
+A custom-coded stationery experience with olive doors, an embossed olive envelope lined with a painted garden, and a vintage instant camera.
 
 ## Operating Context
 Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. English only.
 
 ## Capabilities and Constraints
-- Countdown to December 19, 2027 in Hanoi time (UTC+7), without a technical midnight disclaimer note.
-- Invitation-details letter, presented by request. A private receiver saves the name(s) for the invitation. Mailing address and international contact are independently optional; the section menu follows a confirmed save. With no receiver, guests can instead message either partner. Details are not persisted in the browser.
+- A shared password unlocks the invitation. The countdown targets the 4 PM vow ceremony on December 19, 2027 in Hanoi time (UTC+7).
+- Invitation-details letter, presented by request. A private receiver saves the name(s), email and phone. Mailing address and digital delivery instructions are independently optional; the section menu follows a confirmed save. With no receiver, guests can instead message either partner. Details are not persisted in the browser.
 - Optional self-hosted soundtrack, with no external player or music button on the invitation.
-- Exact venue, times, dress code, and hotel recommendations remain to be announced and are never fabricated.
+- The Sunday venue and dress code remain to be announced.
 
 ## Brand Commitments
 - Names: **Quang & Minh Anh** across the site, with **A & Q** (**AQ** on circular seals) inside the envelope and monograms.
@@ -32,7 +32,7 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 
 ## Evidence on Hand
 - Story milestones (long-distance & geography): together since November 15, 2019 (Hanoi), long distance begins August 13, 2021 (Houston, TX ↔ Philadelphia, PA), first full-time jobs July 2024 (Seattle, WA ↔ New York, NY), moved in together July 29, 2025 (New York), proposal, marriage registered in New York City (June 26, 2026), wedding in Hanoi (December 19, 2027).
-- Wedding Weekend order: Welcome & Rehearsal Dinner -> Traditional Tea Ceremony -> The Bridal Procession -> Ceremony & Wedding Banquet.
+- Wedding Weekend order: Saturday tea ceremony and welcome brunch; Sunday vows, cocktails, dinner and dancing.
 - Curated couple photographs, including the fountain portrait supplied with the review. Originals and review screenshots stay in git-ignored `_private/`.
 
 ## Product Principles

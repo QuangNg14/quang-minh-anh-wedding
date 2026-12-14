@@ -166,7 +166,7 @@ try { localStorage.removeItem('minh_anh_quang_rsvp_v2'); } catch (error) {
 }
 const submitLabel = submitBtn.textContent;
 copyBtn.hidden = Boolean(RSVP_ENDPOINT || !navigator.share || !navigator.clipboard?.writeText);
-const deliveryNote = RSVP_ENDPOINT ? 'We’ll use these details only to send you your invitation.' :
+const deliveryNote = RSVP_ENDPOINT ? 'We’ll use these details only to send you your wedding invitation.' :
   (navigator.share ? 'Direct collection isn’t connected. This opens a private message for you to send to either of us.' :
     'Direct collection isn’t connected. This copies your details so you can send them to either of us privately.');
 help.textContent = deliveryNote;
@@ -178,23 +178,33 @@ rsvpForm.addEventListener('submit', async (e) => {
   const current = () => letter.open && letterVisit === visit;
   rsvpError.hidden = true;
   help.textContent = deliveryNote;
-  const name = rsvpForm.elements.name.value.trim();
-  const address = rsvpForm.elements.address.value.trim();
-  const contact = rsvpForm.elements.contact.value.trim();
+  const fields = rsvpForm.elements;
+  const name = fields.name.value.trim();
+  const email = fields.email.value.trim();
+  const phone = fields.phone.value.trim();
+  const address = fields.address.value.trim();
+  const channel = fields.contact.value.trim();
 
-  if (!name) {
-    rsvpError.textContent = 'Please enter the name or names for your envelope.';
+  function invalid(field, message) {
+    field.after(rsvpError);
+    rsvpError.textContent = message;
     rsvpError.hidden = false;
-    rsvpForm.elements.name.focus();
-    return;
+    field.focus();
   }
+  if (!name) return invalid(fields.name, 'Please enter the name or names for your envelope.');
+  if (!fields.email.validity.valid) return invalid(fields.email, 'Please enter a valid email address.');
+  if (phone.replace(/\D/g, '').length < 7) return invalid(fields.phone, 'Please enter your phone number, including the country code outside the US.');
+
+  submitBtn.before(rsvpError);
+  // The deployed receiver has a single 500-character contact column.
+  const contact = [`Email: ${email}`, `Phone: ${phone}`, channel && `Digital: ${channel}`].filter(Boolean).join('\n');
 
   submitBtn.disabled = true;
   copyBtn.disabled = true;
   for (const field of addressFields) field.readOnly = true;
   try {
     if (!RSVP_ENDPOINT) {
-      const text = ['Our wedding invitation details:', name, address, contact && `Preferred contact: ${contact}`].filter(Boolean).join('\n');
+      const text = ['Our wedding invitation details:', name, address, contact].filter(Boolean).join('\n');
       if (navigator.share && e.submitter !== copyBtn) {
         await navigator.share({ text });
         if (current()) help.textContent = 'If you sent the message to either of us, you’re all set. Nothing is stored on this page.';
@@ -211,7 +221,7 @@ rsvpForm.addEventListener('submit', async (e) => {
     if (address) body.set('address', address);
     // The deployed Apps Script requires a nonempty address column.
     else if (new URL(RSVP_ENDPOINT, document.baseURI).hostname === 'script.google.com') body.set('address', 'Not provided');
-    if (contact) body.set('contact', contact);
+    body.set('contact', contact);
     const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body, signal: AbortSignal.timeout(15000) });
     if (!res.ok || (await res.json()).ok !== true) throw new Error('Unconfirmed submission');
     help.textContent = 'Your earlier details were received. Send again only if you’re making a correction.';
