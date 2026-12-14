@@ -54,9 +54,25 @@ class BrowserCase(unittest.TestCase):
 
 
 class GuestMotion(BrowserCase):
+    def test_share_image_is_available_before_unlock(self):
+        page = self.page(locked=True)
+        site = "https://quangng14.github.io/quang-minh-anh-wedding/"
+        image = page.locator('meta[property="og:image"]').get_attribute("content")
+        self.assertTrue(image.startswith(site))
+        expect(page.locator('meta[name="twitter:image"]')).to_have_attribute("content", image)
+        expect(page.locator('meta[name="twitter:card"]')).to_have_attribute("content", "summary_large_image")
+        response = page.request.get(self.url + image.removeprefix(site))
+        self.assertEqual(response.headers["content-type"], "image/jpeg")
+        with Image.open(io.BytesIO(response.body())) as preview:
+            self.assertEqual(preview.size, (1200, 630))
+            self.assertFalse(preview.getexif())
+            for axis, pixels in zip(("width", "height"), preview.size):
+                expect(page.locator(f'meta[property="og:image:{axis}"]')).to_have_attribute("content", str(pixels))
+
     def test_password_protects_direct_links_and_rejects_wrong_entries(self):
         page = self.page(query="?intro=0#schedule", locked=True)
         field = page.locator("#guest-password")
+        expect(field).to_have_accessible_name("Password")
         field.fill("wrong-password")
         field.press("Enter")
         expect(page.get_by_role("alert")).to_contain_text("try again")
@@ -73,6 +89,7 @@ class GuestMotion(BrowserCase):
         expect(page.locator(".faq details")).to_have_count(8)
         expect(page.locator(".doors-btn")).to_have_text("RETURN")
         expect(page.locator(".footer__replay")).to_have_text("RETURN")
+        self.assertEqual(page.locator(".footer__names").inner_text().splitlines(), ["QUANG & MINH ANH", "DECEMBER 19, 2027"])
         expect(page.locator("#schedule-title")).to_have_text("Wedding Events")
         expect(page.locator('#menu a[href="#schedule"]')).to_have_text("Wedding Events")
         venue, address = page.locator(".weekend-item__meta").first.inner_text().splitlines()
@@ -101,8 +118,15 @@ class GuestMotion(BrowserCase):
                 self.assertNotIn("gradient", page.locator("body").evaluate("e => getComputedStyle(e).backgroundImage"))
                 for heading in ("#story-title", "#schedule-title", ".faq h2", ".footer__title"):
                     self.assertIn("WindSong", page.locator(heading).evaluate("e => getComputedStyle(e).fontFamily"))
-                self.assertEqual(page.locator(".moment__title").first.evaluate("e => getComputedStyle(e).fontFamily"),
-                                 page.locator(".weekend-item h3").first.evaluate("e => getComputedStyle(e).fontFamily"))
+                expect(page.locator(".faq")).to_have_css("background-color", page.locator(".story").evaluate("e => getComputedStyle(e).backgroundColor"))
+                date_font = page.locator(".weekend-item h3").first.evaluate("e => getComputedStyle(e).fontFamily")
+                self.assertIn("Cormorant SC", date_font)
+                for selector in (".moment__title", ".countdown__title", ".topbar__monogram", ".menu__list a"):
+                    expect(page.locator(selector).first).to_have_css("font-family", date_font)
+                page.locator(".menu-btn").click()
+                self.assertTrue(page.locator(".menu__list a").evaluate_all("""links => links.every(link =>
+                    link.clientHeight < 2 * parseFloat(getComputedStyle(link).lineHeight) && link.scrollWidth <= link.clientWidth)"""))
+                page.locator(".menu__close").click()
 
                 camera = page.locator(".story__media").bounding_box()
                 text = page.locator(".moment:visible").bounding_box()
@@ -129,10 +153,15 @@ class GuestMotion(BrowserCase):
         camera.evaluate("e => e.decode()")
         expect(page.locator(".polaroid__caption")).to_have_count(0)
         sources = set()
+        dates = ["2019 · HER POV", "2021–2025 · HER POV", "2025 · HIS POV", "2026 · HIS POV", "DECEMBER 2027"]
         for i, dot in enumerate(dots.all()):
             dot.click()
             expect(dot).to_have_attribute("aria-current", "true")
             expect(moment).to_have_count(1)
+            expect(moment.locator(".moment__date")).to_have_text(dates[i])
+            expect(moment.locator("h3")).to_have_css("color", "rgb(95, 107, 58)" if i in (2, 3) else "rgb(86, 14, 40)")
+            if i == 4:
+                expect(moment.locator(".moment__date")).to_have_css("color", "rgb(142, 101, 11)")
             expect(photo).to_have_count(1)
             expect(dot).to_have_attribute("aria-label", "Show " + moment.locator("h3").inner_text())
             sources.add(photo.locator("img").get_attribute("src"))

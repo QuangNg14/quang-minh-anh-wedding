@@ -6,7 +6,6 @@
   --paper: #f4eee1;
   --blush: #f4e6ea;
   --blush-mid: #dfbac5;
-  --sage-mist: #ecefe3;
   --wall: #faf6ee;
   --intro-wall: #f6f0de;
 
@@ -26,8 +25,7 @@
   --ink: #322f25;
   --ink-soft: #595342;
 
-  --script: 'Pinyon Script', 'Great Vibes', cursive;
-  --calligraphy: 'WindSong', 'Pinyon Script', cursive;
+  --calligraphy: 'WindSong', cursive;
   --smallcaps: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif;
   --serif: 'Cormorant Garamond', Garamond, 'Times New Roman', serif;
   --paper-tex: url(../assets/art/paper.webp);
@@ -60,8 +58,8 @@ button, input, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--rose-mid); outline-offset: 3px; }
 
-.script { font-family: var(--script); font-weight: 400; line-height: 1.14; text-wrap: balance; }
-.amp { font-family: var(--script); }
+.script { font-family: var(--calligraphy); font-weight: 400; line-height: 1.14; text-wrap: balance; }
+.topbar__monogram, .countdown__title, .footer__names .amp { font-family: var(--smallcaps); font-weight: 600; }
 .section-title { font-size: clamp(2.5rem, 10vw, 3.6rem); color: var(--rose-red); text-align: center; }
 
 .access {
@@ -237,7 +235,7 @@ a { color: inherit; }
     radial-gradient(circle, var(--gold-light) 0 8%, var(--rose-red) 10% 38%, #1d1a18 40% 100%);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(235 208 141 / 0.35);
 }
-.vinyl-disc__label { font: 400 0.85rem/1 var(--script); color: var(--gold-light); }
+.vinyl-disc__label { font: 600 0.85rem/1 var(--smallcaps); color: var(--gold-light); }
 .music-drawer__meta { flex: 1; min-width: 0; }
 .music-drawer__kicker { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-light); }
 .music-drawer__track { font-size: 1.2rem; font-weight: 600; line-height: 1.2; color: var(--ivory); }
@@ -320,8 +318,8 @@ a { color: inherit; }
 .menu__list { margin: 0; padding: 0; list-style: none; text-align: center; }
 .menu__list a {
   display: block;
-  padding: 0.28rem 1rem;
-  font: 400 clamp(2rem, 8.5vw, 2.7rem) / 1.24 var(--script);
+  padding: 0.45rem 0.5rem;
+  font: 600 clamp(1.32rem, 6.6vw, 2.25rem)/1.25 var(--smallcaps);
   color: var(--rose-red);
   text-decoration: none;
   transition: color 0.2s ease, transform 0.25s var(--ease-lux);
@@ -1108,8 +1106,10 @@ body:has(.letter[open]) { overflow: hidden; }
   box-shadow: 0 0 0 3px var(--ivory);
 }
 .moment--last { padding-bottom: 0; }
-.moment__date { font-size: 1.35rem; line-height: 1.3; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-ink); }
+.moment__date { font-size: clamp(1.15rem, 5.55vw, 1.35rem); line-height: 1.3; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-ink); }
+.moment--last .moment__date { color: #8e650b; }
 .moment__title { margin-top: 0.15rem; font: 600 clamp(1.32rem, 5.5vw, 1.75rem)/1.25 var(--smallcaps); color: var(--rose-red); }
+.moment__title--his { color: var(--olive); }
 .moment__text { margin-top: 0.35rem; max-width: 35ch; }
 
 .polaroid {
@@ -1276,7 +1276,7 @@ body:has(.letter[open]) { overflow: hidden; }
 
 /* ------------------------------------------------------------ faq */
 
-.faq { padding: 4.75rem 1.25rem 4.25rem; background-color: var(--sage-mist); }
+.faq { padding: 4.75rem 1.25rem 4.25rem; background-color: var(--ivory); }
 .story .section-title, .lace-card__title, .faq .section-title { font-family: var(--calligraphy); line-height: 1.35; }
 .faq .section-title { font-size: clamp(1.9rem, 7vw, 3.3rem); }
 .faq__list { max-width: 34rem; margin: 2.25rem auto 0; }

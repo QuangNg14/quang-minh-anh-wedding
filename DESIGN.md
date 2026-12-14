@@ -11,7 +11,6 @@ Sampled from the couple's palette deck and stationery references. Tokens live at
 | Cotton ivory paper | `--ivory` | #faf6ee |
 | Soft petal blush | `--blush` | #f4e6ea |
 | Dusty blush silk | `--blush-mid` | #dfbac5 |
-| Sage mist | `--sage-mist` | #ecefe3 |
 | Olive lace & envelope cover | `--olive` | #5f6b3a |
 | Deep olive velvet (countdown, footer) | `--olive-deep` | #3d4721 |
 | Deep rose-red (liner, formal invite, schedule band) | `--rose-red` | #560e28 |
@@ -23,7 +22,8 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 
 ## Typography
 
-- Display calligraphy: WindSong for *Save The Date*, the password screen, invitation letter title and signature, Our Story, Wedding Events, FAQ heading and footer. Story titles use the same Cormorant SC as the event dates.
+- Display calligraphy: WindSong for *Save The Date*, the password screen, invitation letter title and signature, Our Story, Wedding Events, FAQ heading and footer. The menu, countdown heading, header initials and story titles use the same Cormorant SC as the event dates.
+- Our Story and FAQs share cotton ivory paper. Her story titles use rose-red, his use olive, and the shared December 2027 date uses gold ink without a POV label.
 - Engraved small-caps serif: Cormorant SC (400–600) in olive stationery ink for couple names, wedding dates, Hanoi location, and tagline beneath *Save The Date*.
 - Editorial serif: Cormorant Garamond (400–600) for body copy, italic lines, and form fields.
 - Self-hosted WOFF2 fonts with SIL Open Font License files in `assets/fonts/`.
