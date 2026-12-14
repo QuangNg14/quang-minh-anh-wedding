@@ -32,7 +32,7 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 
 ## Evidence on Hand
 - Story milestones (long-distance & geography): together since November 15, 2019 (Hanoi), long distance begins August 13, 2021 (Houston, TX ↔ Philadelphia, PA), first full-time jobs July 2024 (Seattle, WA ↔ New York, NY), moved in together July 29, 2025 (New York), proposal, marriage registered in New York City (June 26, 2026), wedding in Hanoi (December 19, 2027).
-- Wedding Weekend order: Saturday tea ceremony and welcome brunch; Sunday vows, cocktails, dinner and dancing.
+- Wedding Events order: Saturday tea ceremony and welcome brunch; Sunday vows, cocktails, dinner and dancing.
 - Curated couple photographs, including the fountain portrait supplied with the review. Originals and review screenshots stay in git-ignored `_private/`.
 
 ## Product Principles

@@ -71,7 +71,12 @@ class GuestMotion(BrowserCase):
         expect(page.locator(".weekend-item").first).to_contain_text("Welcome Brunch")
         expect(page.locator(".weekend-item").last).to_contain_text("4:00 PM · Vow Ceremony")
         expect(page.locator(".faq details")).to_have_count(8)
+        expect(page.locator(".doors-btn")).to_have_text("RETURN")
         expect(page.locator(".footer__replay")).to_have_text("RETURN")
+        expect(page.locator("#schedule-title")).to_have_text("Wedding Events")
+        expect(page.locator('#menu a[href="#schedule"]')).to_have_text("Wedding Events")
+        venue, address = page.locator(".weekend-item__meta").first.inner_text().splitlines()
+        self.assertTrue(venue.endswith("Residence") and address.strip())
         page.locator(".footer__replay").click()
         expect(page.locator(".intro__door")).to_be_focused()
 
@@ -94,8 +99,10 @@ class GuestMotion(BrowserCase):
 
                 expect(page.locator('#travel, #explore, .travel-guide, a[href="#travel"], a[href="#explore"]')).to_have_count(0)
                 self.assertNotIn("gradient", page.locator("body").evaluate("e => getComputedStyle(e).backgroundImage"))
-                for heading in (".faq h2", ".footer__title"):
+                for heading in ("#story-title", "#schedule-title", ".faq h2", ".footer__title"):
                     self.assertIn("WindSong", page.locator(heading).evaluate("e => getComputedStyle(e).fontFamily"))
+                self.assertEqual(page.locator(".moment__title").first.evaluate("e => getComputedStyle(e).fontFamily"),
+                                 page.locator(".weekend-item h3").first.evaluate("e => getComputedStyle(e).fontFamily"))
 
                 camera = page.locator(".story__media").bounding_box()
                 text = page.locator(".moment:visible").bounding_box()
@@ -133,6 +140,8 @@ class GuestMotion(BrowserCase):
             img.evaluate("el => el.decode()")
             box = img.bounding_box()
             self.assertAlmostEqual(box["width"] / box["height"], .75, delta=.01)
+            base = photo.evaluate("e => parseFloat(getComputedStyle(e).paddingBottom) / e.offsetHeight")
+            self.assertAlmostEqual(base, .21, delta=.02)
             self.assertEqual(img.evaluate("el => getComputedStyle(el).objectFit"), "cover")
         self.assertEqual(len(sources), 5)
         dots.last.press("ArrowRight")
