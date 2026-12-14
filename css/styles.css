@@ -1204,11 +1204,11 @@ body:has(.letter[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .story-camera__slot .polaroid { animation: print-photo .82s cubic-bezier(.18,.69,.22,1) both; }
+  .story-camera__slot .polaroid { animation: print-photo 1s steps(5, end) both; }
   .story--camera .moment { animation: read-memory .55s .14s ease-out backwards; }
 }
 @keyframes print-photo {
-  from { transform: translateY(101%); }
+  from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
 @keyframes read-memory {

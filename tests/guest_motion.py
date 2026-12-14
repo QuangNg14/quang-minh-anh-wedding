@@ -102,16 +102,20 @@ class GuestMotion(BrowserCase):
         expect(dots.last).to_have_attribute("aria-current", "true")
         page.get_by_role("button", name="Next milestone").click()
         before = camera.bounding_box()
-        positions = photo.evaluate("""e => {
-            const print = e.getAnimations().find(a => a.animationName === 'print-photo');
-            print.pause();
-            return [0, 360, 820].map(t => {
-                print.currentTime = t;
-                return e.getBoundingClientRect().top;
-            });
-        }""")
-        self.assertGreater(positions[0], positions[1])
-        self.assertGreater(positions[1], positions[2])
+
+        def visible_fraction(progress):
+            return photo.evaluate("""(e, progress) => {
+                const print = e.getAnimations().find(a => a.animationName === 'print-photo');
+                print.pause();
+                print.currentTime = progress * print.effect.getTiming().duration;
+                const rect = e.getBoundingClientRect();
+                return (e.parentElement.getBoundingClientRect().bottom - rect.top) / rect.height;
+            }""", progress)
+
+        for step in range(5):
+            for progress in ((step + 0.1) / 5, (step + 0.9) / 5):
+                self.assertAlmostEqual(visible_fraction(progress), step / 5, delta=.01)
+        self.assertAlmostEqual(visible_fraction(1), 1, delta=.01)
         self.assertEqual(before, camera.bounding_box())
         page.emulate_media(reduced_motion="reduce")
         dots.nth(1).click()
