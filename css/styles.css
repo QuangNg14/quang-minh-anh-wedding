@@ -822,14 +822,16 @@ body:has(.letter[open]) { overflow: hidden; }
   -webkit-backface-visibility: hidden;
 }
 .envelope__flap-front {
-  background: url(../assets/art/invitation-flap.webp?v=embossed) 0 0 / 100% 100% no-repeat;
+  background: url(../assets/art/invitation-flap.webp?v=floral-center) 0 0 / 100% 100% no-repeat;
   filter: drop-shadow(0 6px 5px rgb(35 25 9 / .5));
 }
 .envelope__flap-back {
   background: url(../assets/art/invitation-liner.webp) 0 0 / 100% 100% no-repeat;
   transform: rotateX(180deg);
 }
-.envelope[data-open='false']:not([data-returning]) .envelope__flap-back { visibility: hidden; }
+/* WebKit can paint both faces of the flap. Switch sides when the fold is edge-on. */
+.envelope[data-open='false'] .envelope__flap-back,
+.envelope[data-open='true'] .envelope__flap-front { opacity: 0; }
 .seal {
   position: absolute;
   left: 50%;
@@ -862,6 +864,8 @@ body:has(.letter[open]) { overflow: hidden; }
   transition: transform 1s ease-in-out .2s, z-index 0s .7s, translate 1.15s var(--ease-lux) 1.5s, visibility 0s 2.65s;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .envelope[data-open='true'] :is(.envelope__flap-front, .envelope__flap-back) { transition: opacity 0s .7s; }
+  .envelope[data-returning] :is(.envelope__flap-front, .envelope__flap-back) { transition: opacity 0s .87s; }
   .envelope[data-open='true'] { animation: show-liner 1.8s ease-in-out; }
   @keyframes show-liner {
     0%, 100% { transform: none; }

@@ -403,6 +403,27 @@ class GuestMotion(BrowserCase):
         page.locator(".address-link").click()
         expect(page.locator("#address-dialog")).to_be_visible()
 
+    def test_seal_lifts_to_reveal_embossing_before_the_liner(self):
+        page = self.page(query="?intro=0")
+        page.locator(".address-link").tap()
+        page.locator(".envelope-stage").evaluate("e => Promise.all(e.getAnimations().map(a => a.finished))")
+        page.locator(".seal").tap()
+        page.locator(".envelope").evaluate("""async e => {
+            await new Promise(requestAnimationFrame);
+            for (const animation of e.getAnimations({subtree: true})) {
+                animation.pause();
+                animation.currentTime = 325;
+            }
+        }""")
+        expect(page.locator(".seal")).to_be_hidden()
+        expect(page.locator(".envelope__flap-back")).to_have_css("opacity", "0")
+        with Image.open(io.BytesIO(page.locator(".envelope__flap-front").screenshot())) as flap:
+            # Only the floral relief beneath the wax, clear of the flap edge and its shadow.
+            w, h = flap.size
+            center = flap.crop((.456 * w, .81 * h, .544 * w, .94 * h)).convert("L")
+            dark, light = center.getextrema()
+            self.assertGreater(light - dark, 45, "The exposed center looks like blank paper")
+
     def test_mobile_navigation_and_open_envelope_fit(self):
         page = self.page(query="?intro=0")
         right_gap = page.evaluate("""() => document.querySelector('.topbar').getBoundingClientRect().right -
@@ -421,6 +442,7 @@ class GuestMotion(BrowserCase):
         expect(envelope).to_have_attribute("data-open", "true")
         page.wait_for_timeout(1250)
         expect(page.locator(".envelope__flap-back")).to_be_in_viewport()
+        expect(page.locator(".envelope__flap-back")).to_have_css("opacity", "1")
         self.assertEqual(page.locator("#invite-card").evaluate("el => getComputedStyle(el).opacity"), "0")
         envelope.evaluate("""async e => { await new Promise(requestAnimationFrame);
             await Promise.all(e.getAnimations({subtree:true}).map(a => a.finished)); }""")
