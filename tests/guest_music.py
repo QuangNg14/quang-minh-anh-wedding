@@ -1,8 +1,8 @@
-"""Use a silent, locally served WAV fixture, never a guest's music service."""
-import io
+"""Exercise the guest recording and local source override without external services."""
+import base64
 import re
+import sys
 import unittest
-import wave
 
 from playwright.sync_api import expect
 from guest_motion import BrowserCase, QuietHandler
@@ -10,15 +10,11 @@ from guest_motion import BrowserCase, QuietHandler
 
 class AudioFixtureHandler(QuietHandler):
     def do_GET(self):
-        if self.path != "/test-audio.wav":
+        if self.path != "/test-audio.mp3":
             return super().do_GET()
-        recording = io.BytesIO()
-        with wave.open(recording, "wb") as track:
-            track.setparams((1, 2, 44100, 0, "NONE", "not compressed"))
-            track.writeframes(bytes(88200))
-        data = recording.getvalue()
+        data = self.server.recording
         self.send_response(200)
-        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Type", "audio/mpeg")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -27,33 +23,68 @@ class AudioFixtureHandler(QuietHandler):
 class GuestAudio(BrowserCase):
     handler = AudioFixtureHandler
 
-    def test_unconfigured_site_has_no_music_button_or_player(self):
+    def test_first_entry_requests_playback_with_controls_only_in_menu(self):
         page = self.page(motion="reduce")
+        audio = page.locator("#background-audio")
+        self.assertTrue(audio.evaluate("e => e.paused && e.loop && e.src.startsWith('data:audio/mpeg;base64,')"))
+        audio.evaluate("e => e.addEventListener('play', () => window.playRequested = true, {once: true})")
         page.locator(".intro__enter").tap()
         expect(page.locator("#intro")).to_be_hidden()
+        page.wait_for_function("window.playRequested === true")
         expect(page.locator(".topbar button")).to_have_count(2)
         expect(page.locator("iframe")).to_have_count(0)
+        expect(audio).to_be_hidden()
         page.locator(".menu-btn").tap()
-        expect(page.locator("audio")).to_be_hidden()
-        self.assertFalse(page.locator("audio").get_attribute("src"))
+        expect(audio).to_be_visible()
+        self.assertTrue(audio.evaluate("e => e.controls && !e.paused"))
 
-    def test_embedded_local_recording_starts_on_entry_and_respects_pause_on_replay(self):
+    def test_embedded_mp3_decodes_and_advances(self):
+        if sys.platform == "win32" and self.browser.browser_type.name == "webkit":
+            self.skipTest("Windows WebKit cannot decode data: audio; the same MP3 is exercised over loopback")
         page = self.page(motion="reduce")
+        page.locator(".intro__enter").tap()
+        page.wait_for_function("document.querySelector('audio').currentTime > 0", timeout=15000)
+        audio = page.locator("audio")
+        self.assertGreater(audio.evaluate("e => e.duration"), 0)
+        page.locator(".menu-btn").tap()
+        audio.evaluate("e => e.pause()")
+        page.keyboard.press("Escape")
+        page.locator(".doors-btn").tap()
+        page.locator(".intro__enter").tap()
+        expect(page.locator("#intro")).to_be_hidden()
+        self.assertTrue(audio.evaluate("e => e.paused"))
+
+    def page_with_local_recording(self):
+        page = self.page(motion="reduce")
+        encoded = page.locator("audio").evaluate("e => e.src.split(',')[1]")
+        self.server.recording = base64.b64decode(encoded, validate=True)
+
         def config(route):
             response = route.fetch()
-            body = re.sub(r"MUSIC_SRC = '[^']*'", "MUSIC_SRC = 'test-audio.wav'", response.text())
+            body = re.sub(r"MUSIC_SRC = '[^']*'", "MUSIC_SRC = 'test-audio.mp3'", response.text())
             route.fulfill(response=response, body=body)
         page.route("**/js/config.js", config)
-        page.route("blob:" + self.url + "**", lambda route: route.continue_())
         page.reload()
         self.unlock(page)
         page.wait_for_function("window.__siteReady === true")
         audio = page.locator("audio")
         self.assertTrue(audio.evaluate("e=>e.paused"))
+        self.assertEqual(audio.evaluate("e=>e.src"), self.url + "test-audio.mp3")
+        return page
+
+    def test_local_recording_starts_on_entry(self):
+        page = self.page_with_local_recording()
         page.locator(".intro__enter").tap()
-        page.wait_for_function("!document.querySelector('audio').paused && document.querySelector('audio').currentTime > 0")
+        page.wait_for_function("document.querySelector('audio').currentTime > 0")
+
+    def test_menu_pause_after_skipping_entry_survives_first_gate_tap(self):
+        page = self.page_with_local_recording()
+        audio = page.locator("audio")
+        page.keyboard.press("Escape")
         page.locator(".menu-btn").click()
         expect(audio).to_be_visible()
+        audio.evaluate("e => e.play()")
+        page.wait_for_function("document.querySelector('audio').currentTime > 0")
         audio.evaluate("e=>e.pause()")
         page.keyboard.press("Escape")
         page.locator(".doors-btn").click()

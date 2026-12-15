@@ -71,13 +71,17 @@ class GuestMotion(BrowserCase):
 
     def test_password_protects_direct_links_and_rejects_wrong_entries(self):
         page = self.page(query="?intro=0#schedule", locked=True)
+        downloads = []
+        page.on("request", lambda request: downloads.append(request.url) if request.url.endswith("/invitation.bin") else None)
         field = page.locator("#guest-password")
         expect(field).to_have_accessible_name("Password")
-        field.fill("wrong-password")
+        with page.expect_request("**/assets/invitation.bin"):
+            field.fill("wrong-password")
         field.press("Enter")
         expect(page.get_by_role("alert")).to_contain_text("try again")
         expect(page.locator("#main, #intro")).to_have_count(0)
         self.unlock(page)
+        self.assertEqual(downloads, [self.url + "assets/invitation.bin"])
         expect(page.locator("#main")).to_be_focused()
         expect(page.locator("#schedule")).to_be_in_viewport()
         page.evaluate("document.fonts.ready")
@@ -153,15 +157,20 @@ class GuestMotion(BrowserCase):
         camera.evaluate("e => e.decode()")
         expect(page.locator(".polaroid__caption")).to_have_count(0)
         sources = set()
-        dates = ["2019 · HER POV", "2021–2025 · HER POV", "2025 · HIS POV", "2026 · HIS POV", "DECEMBER 2027"]
+        dates = ["2019", "2021–2025", "2025", "2026", "DECEMBER 2027"]
         for i, dot in enumerate(dots.all()):
             dot.click()
             expect(dot).to_have_attribute("aria-current", "true")
             expect(moment).to_have_count(1)
             expect(moment.locator(".moment__date")).to_have_text(dates[i])
-            expect(moment.locator("h3")).to_have_css("color", "rgb(95, 107, 58)" if i in (2, 3) else "rgb(86, 14, 40)")
+            if i == 2:
+                expect(moment.locator(".moment__text em")).to_have_text("yes")
+                expect(moment.locator(".moment__text em")).to_have_css("font-style", "italic")
             if i == 4:
                 expect(moment.locator(".moment__date")).to_have_css("color", "rgb(142, 101, 11)")
+                expect(moment.locator("h3")).to_have_css("color", "rgb(142, 101, 11)")
+            else:
+                expect(moment.locator("h3")).to_have_css("color", "rgb(95, 107, 58)" if i in (2, 3) else "rgb(86, 14, 40)")
             expect(photo).to_have_count(1)
             expect(dot).to_have_attribute("aria-label", "Show " + moment.locator("h3").inner_text())
             sources.add(photo.locator("img").get_attribute("src"))
@@ -373,12 +382,13 @@ class GuestMotion(BrowserCase):
         page = self.browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
         self.addCleanup(page.close)
         held = []
-        page.route("**/js/main.js", lambda route: held.append(route))
+        page.route("**/js/main.js*", lambda route: held.append(route))
         page.goto(self.url, wait_until="commit")
         self.unlock(page)
         page.wait_for_function("document.querySelector('.intro__enter') !== null")
         page.locator(".intro__enter").tap()
         expect(page.locator("#intro.is-opening")).to_be_visible(timeout=800)
+        self.assertFalse(page.locator("audio").evaluate("e => e.paused"))
         held.pop().continue_()
         expect(page.locator("#intro")).to_be_hidden(timeout=8000)
         expect(page.locator("#main")).to_be_focused()
@@ -389,7 +399,7 @@ class GuestMotion(BrowserCase):
         page = self.browser.new_page()
         self.addCleanup(page.close)
         held = []
-        page.route("**/js/main.js", lambda route: held.append(route))
+        page.route("**/js/main.js*", lambda route: held.append(route))
         page.goto(self.url, wait_until="commit")
         self.unlock(page)
         page.wait_for_timeout(2850)

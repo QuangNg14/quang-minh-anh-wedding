@@ -39,13 +39,15 @@ The approved reference in `scripts/artwork/approved-gate-top.png` is locked. The
 
 The gate requires Node 22.13+, Python Playwright, Pillow and NumPy (`python -m pip install playwright pillow numpy`, then `python -m playwright install chromium webkit firefox`). To use installed Chrome or Edge for the Chromium pass on Windows, set `$env:PW_CHANNEL='chrome'` or `'msedge'`. Use `npm run test:ui` for the browser suite alone. WebKit covers Safari's rendering engine, not the native iOS or macOS Safari app.
 
+Windows Playwright WebKit stalls on inline MP3s. It tests the gate gesture and plays the same decrypted bytes over loopback. For soundtrack changes, also run `guest_music.py` with `PW_BROWSER=webkit` on Linux or macOS to verify inline playback advances.
+
 ## Configuration (`js/config.js`)
 
 | Setting | Purpose |
 |---|---|
 | `WEDDING_START` | Countdown target (`2027-12-19T16:00:00+07:00`). |
 | `RSVP_ENDPOINT` | Public submission URL for the couple’s private mailing list. Without it, guests send a private message themselves; there is no automatic delivery or browser storage. |
-| `MUSIC_SRC` | Relative path to an audio file licensed for public playback (for example `assets/audio/wedding.mp3`). Entry requests playback once. Native playback controls are in the menu only if configured; replaying the gate does not restart paused audio. Blank means silence, with no music buttons or external player. |
+| `MUSIC_SRC` | Leave blank to use the recording embedded in `#background-audio` inside the encrypted invitation. A relative path overrides it with a public, licensed local file. Without either source the site is silent. Playback starts on the first gate tap, with controls only in the menu. Replaying the gate respects a guest’s pause. |
 
 Guests enter their invitation name(s), email and phone. Mailing address and preferred digital channel are independently optional. Email, phone and any digital delivery instructions share the existing **Preferred Contact** cell as labeled lines.
 

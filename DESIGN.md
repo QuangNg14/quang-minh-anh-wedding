@@ -23,7 +23,7 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 ## Typography
 
 - Display calligraphy: WindSong for *Save The Date*, the password screen, invitation letter title and signature, Our Story, Wedding Events, FAQ heading and footer. The menu, countdown heading, header initials and story titles use the same Cormorant SC as the event dates.
-- Our Story and FAQs share cotton ivory paper. Her story titles use rose-red, his use olive, and the shared December 2027 date uses gold ink without a POV label.
+- Our Story and FAQs share cotton ivory paper. Story dates stand alone. The first two titles use rose-red, the next two use olive, and the December 2027 title and date share the same gold ink.
 - Engraved small-caps serif: Cormorant SC (400–600) in olive stationery ink for couple names, wedding dates, Hanoi location, and tagline beneath *Save The Date*.
 - Editorial serif: Cormorant Garamond (400–600) for body copy, italic lines, and form fields.
 - Self-hosted WOFF2 fonts with SIL Open Font License files in `assets/fonts/`.
@@ -33,7 +33,7 @@ All text pairings exceed WCAG AA (ivory on deep olive ~9.8:1, gold-light on deep
 - **Architectural Doors:** A full-bleed watercolor villa with three sage-olive doors on desktop and a center-door crop on phones. The fixed upper gate is approved artwork: preserve its original burgundy lettering, flowers and stone arch. Do not redraw, replace or regenerate that design without the couple's explicit approval. The “Save the date →” control sits over the steps.
 - **Portrait:** Watercolor by default, with the original photographic treatment available at `?art=photo`. The names, place and date belong on the portrait, not on the doors.
 - **Interactive Envelope:** The details link presents an embossed olive envelope. Activating its bronze seal or flap pauses on the painted garden liner before the pocket drops and the form expands. Only the dialog scrolls. A confirmed save tucks the paper back into the pocket, closes the flap, and presses the seal before showing the receipt and section menu. A failed save keeps the form and the guest’s entries in place.
-- **Music:** There is no music button on the invitation. A configured licensed local audio file plays on first entry, with native audio controls in the menu. Without a file, the site is silent.
+- **Music:** The soundtrack is embedded in the encrypted invitation. The first gate tap starts playback, with native controls only in the menu. Returning to the gate respects a guest’s pause.
 - **Stationery Sections:** Arched gold-rimmed portrait, instant prints, lace-framed weekend schedule, eight travel and invitation FAQs, and a simple deep olive farewell.
 - **Story camera:** An olive-and-ivory instant camera feeds a caption-free 3:4 image out in five equal jumps over one second as its milestone appears. Dots and arrows navigate five memories without autoplay; arrow keys work in the navigation. Reduced motion swaps the print immediately. The camera sits above the story on phones and beside it on desktop.
 - **Desktop layout:** From `60rem`, section colors and paper grain span the viewport. The two weekend days sit side by side. The opening portrait is framed by plain cream paper, and smaller screens keep the stacked invitation.

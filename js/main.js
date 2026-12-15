@@ -1,6 +1,5 @@
 import { getCountdown } from './countdown.js';
 import { WEDDING_START, VENUE_UTC_OFFSET_MINUTES, RSVP_ENDPOINT } from './config.js';
-import { playOnFirstEntry } from './music.js';
 
 const root = document.documentElement;
 const $ = (sel, scope = document) => scope.querySelector(sel);
@@ -49,7 +48,6 @@ async function openDoors({ immediate = false } = {}) {
     finishIntro(true);
     return;
   }
-  playOnFirstEntry();
   intro.classList.add('is-opening');
   root.classList.add('is-revealed');
   // Follow the rendered fade, including reduced motion or disabled animations.
