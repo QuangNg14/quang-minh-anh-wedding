@@ -21,7 +21,7 @@ Static site hosted on GitHub Pages under `QuangNg14/quang-minh-anh-wedding`. Eng
 ## Capabilities and Constraints
 - A shared password unlocks the invitation. The countdown targets the 4 PM vow ceremony on December 19, 2027 in Hanoi time (UTC+7).
 - Invitation-details letter, presented by request. A private receiver saves the name(s). Mailing address and digital delivery instructions are independently optional; the section menu follows a confirmed save. With no receiver, guests can instead message either partner. Details are not persisted in the browser.
-- Optional self-hosted soundtrack, with no external player or music button on the invitation.
+- Optional self-hosted soundtrack with a small header play/pause icon and native menu controls, without an external player.
 - The Sunday venue and dress code remain to be announced.
 
 ## Brand Commitments

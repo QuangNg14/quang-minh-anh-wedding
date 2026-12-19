@@ -1,5 +1,5 @@
 import { readInvitation } from './invitation.js';
-import { setupMusic } from './music.js?v=soundtrack';
+import { setupMusic } from './music.js?v=music-toggle';
 
 const form = document.querySelector('.access__form');
 const password = form.querySelector('input');
@@ -52,7 +52,7 @@ form.addEventListener('submit', async event => {
   main.inert = document.documentElement.classList.contains('intro-active');
   const entry = main.inert ? document.querySelector('.intro__door') : main;
   entry.focus({ preventScroll: true });
-  await import('./main.js?v=short-letter');
+  await import('./main.js?v=letter-close');
   // The carousel collapses five static entries into one, moving the sections below it.
   const section = document.getElementById(location.hash.slice(1));
   if (section) {

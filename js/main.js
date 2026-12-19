@@ -97,6 +97,7 @@ const envelope = $('.envelope', letter);
 const letterSheet = $('#invite-card');
 const letterControls = $$('[aria-controls="invite-card"]', letter);
 const dismiss = $('.letter__dismiss', letter);
+envelope.prepend(dismiss);
 let letterVisit = 0;
 let returnFocus;
 
@@ -138,7 +139,10 @@ function dismissLetter() {
   letter.close();
   returnFocus?.focus({ preventScroll: true });
 }
-dismiss.addEventListener('click', dismissLetter);
+dismiss.addEventListener('click', e => {
+  e.stopPropagation();
+  dismissLetter();
+});
 letter.addEventListener('click', e => { if (e.target === letter) dismissLetter(); });
 letter.addEventListener('cancel', e => { e.preventDefault(); dismissLetter(); });
 letter.addEventListener('close', () => {

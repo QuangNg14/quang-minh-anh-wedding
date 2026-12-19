@@ -180,6 +180,9 @@ a { color: inherit; }
   .topbar__right { gap: 0.25rem; }
 }
 
+.music-toggle { width: 2.75rem; min-height: 2.75rem; padding: 0; }
+.music-toggle[aria-pressed="true"] .music-toggle__slash { display: none; }
+
 .vinyl-mini {
   position: relative;
   width: 1.05rem;
@@ -738,9 +741,9 @@ main > section:not(.entrance), .footer {
 }
 .letter::backdrop { background: rgb(50 42 32 / 0.64); }
 .letter__dismiss {
-  position: fixed;
-  top: max(0.6rem, env(safe-area-inset-top));
-  right: max(0.65rem, env(safe-area-inset-right), calc((100vw - 40rem) / 2));
+  position: absolute;
+  top: 0.65rem;
+  right: calc((100% - var(--env-w)) / 2 + 0.65rem);
   z-index: 8;
   width: 2.75rem;
   height: 2.75rem;
@@ -750,6 +753,10 @@ main > section:not(.entrance), .footer {
   color: var(--rose-deep);
   font: 1.65rem/1 var(--serif);
   cursor: pointer;
+}
+.envelope[data-open='true'] .letter__dismiss { right: 0.65rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .envelope[data-open='true'] .letter__dismiss { transition: right 0.35s var(--ease-lux) 1.5s; }
 }
 .letter[open] .envelope-stage { animation: receive-letter .65s var(--ease-lux); }
 @keyframes receive-letter { from { opacity: 0; transform: translateY(12vh); } to { opacity: 1; transform: none; } }

@@ -446,16 +446,29 @@ class GuestMotion(BrowserCase):
             self.assertGreater(green, red, "The closed flap must show its olive cover, not the burgundy lining")
         page.locator(".seal").tap()
         expect(envelope).to_have_attribute("data-open", "true")
-        page.wait_for_timeout(1250)
+        envelope.evaluate("""async e => {
+            await new Promise(requestAnimationFrame);
+            for (const animation of e.getAnimations({subtree:true})) {
+                animation.pause();
+                animation.currentTime = 1250;
+            }
+        }""")
         expect(page.locator(".envelope__flap-back")).to_be_in_viewport()
         expect(page.locator(".envelope__flap-back")).to_have_css("opacity", "1")
         self.assertEqual(page.locator("#invite-card").evaluate("el => getComputedStyle(el).opacity"), "0")
         envelope.evaluate("""async e => { await new Promise(requestAnimationFrame);
-            await Promise.all(e.getAnimations({subtree:true}).map(a => a.finished)); }""")
+            await Promise.all(e.getAnimations({subtree:true}).map(a => {
+                a.play();
+                return a.finished;
+            })); }""")
         dialog = page.locator("#address-dialog")
         self.assertEqual(dialog.evaluate("e => e.scrollWidth - e.clientWidth"), 0)
         expect(page.locator(".envelope__pocket")).to_be_hidden()
         card = page.locator(".rsvp-card")
+        dismiss = page.get_by_role("button", name="Close address envelope")
+        card_bounds, dismiss_bounds = card.bounding_box(), dismiss.bounding_box()
+        self.assertGreater(dismiss_bounds["y"], card_bounds["y"])
+        self.assertLess(dismiss_bounds["x"] + dismiss_bounds["width"], card_bounds["x"] + card_bounds["width"])
         self.assertGreater(card.bounding_box()["width"], 390 * .93)
         self.assertTrue(card.evaluate("""e => e.scrollHeight <= e.clientHeight + 1 &&
             e.getBoundingClientRect().height >= e.querySelector('form').getBoundingClientRect().height"""))
@@ -471,7 +484,7 @@ class GuestMotion(BrowserCase):
         expect(signature).to_be_in_viewport(ratio=1)
         self.assertGreater(dialog.evaluate("e => e.scrollTop"), 0)
         self.assertEqual(card.evaluate("e => e.scrollTop"), 0)
-        page.locator(".letter__dismiss").tap()
+        dismiss.tap()
         expect(page.locator(".address-link")).to_be_focused()
 
     def letter_with_local_receiver(self, width=390, height=844, motion="no-preference", *, endpoint=None):
@@ -633,9 +646,15 @@ class GuestMotion(BrowserCase):
         # A visible monogram is also focusable when #letter has scrolled the page.
         if page.locator(".topbar__monogram").evaluate("e=>e===document.activeElement"):
             page.keyboard.press("Tab")
+        expect(page.get_by_role("button", name="Background music")).to_be_focused()
+        page.keyboard.press("Tab")
         expect(page.locator(".menu-btn")).to_be_focused()
         page.locator(".address-link").press("Enter")
         expect(page.locator(".envelope")).to_have_attribute("data-open", "false")
+        page.get_by_role("button", name="Close address envelope").press("Enter")
+        expect(page.locator("#address-dialog")).to_be_hidden()
+        expect(page.locator(".address-link")).to_be_focused()
+        page.locator(".address-link").press("Enter")
         page.locator(".envelope__flap").press("Space")
         expect(page.locator(".envelope")).to_have_attribute("data-open", "true")
         page.keyboard.press("Escape")

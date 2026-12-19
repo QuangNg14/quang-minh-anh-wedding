@@ -23,7 +23,7 @@ class AudioFixtureHandler(QuietHandler):
 class GuestAudio(BrowserCase):
     handler = AudioFixtureHandler
 
-    def test_first_entry_requests_playback_with_controls_only_in_menu(self):
+    def test_first_entry_requests_playback_and_updates_header_toggle(self):
         page = self.page(motion="reduce")
         audio = page.locator("#background-audio")
         self.assertTrue(audio.evaluate("e => e.paused && e.loop && e.src.startsWith('data:audio/mpeg;base64,')"))
@@ -31,12 +31,16 @@ class GuestAudio(BrowserCase):
         page.locator(".intro__enter").tap()
         expect(page.locator("#intro")).to_be_hidden()
         page.wait_for_function("window.playRequested === true")
-        expect(page.locator(".topbar button")).to_have_count(2)
+        toggle = page.get_by_role("button", name="Background music")
+        expect(toggle).to_have_attribute("aria-pressed", "true")
         expect(page.locator("iframe")).to_have_count(0)
         expect(audio).to_be_hidden()
         page.locator(".menu-btn").tap()
         expect(audio).to_be_visible()
         self.assertTrue(audio.evaluate("e => e.controls && !e.paused"))
+        audio.evaluate("e => e.pause()")
+        page.keyboard.press("Escape")
+        expect(toggle).to_have_attribute("aria-pressed", "false")
 
     def test_embedded_mp3_decodes_and_advances(self):
         if sys.platform == "win32" and self.browser.browser_type.name == "webkit":
@@ -76,6 +80,22 @@ class GuestAudio(BrowserCase):
         page = self.page_with_local_recording()
         page.locator(".intro__enter").tap()
         page.wait_for_function("document.querySelector('audio').currentTime > 0")
+
+    def test_header_toggle_plays_and_pauses_after_skipped_entry(self):
+        page = self.page_with_local_recording()
+        page.keyboard.press("Escape")
+        toggle = page.get_by_role("button", name="Background music")
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        toggle.tap()
+        page.wait_for_function("document.querySelector('audio').currentTime > 0")
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        toggle.press("Space")
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        self.assertTrue(page.locator("audio").evaluate("e => e.paused"))
+        page.locator(".doors-btn").tap()
+        page.locator(".intro__enter").tap()
+        expect(toggle).to_have_attribute("aria-pressed", "false")
+        self.assertTrue(page.locator("audio").evaluate("e => e.paused"))
 
     def test_menu_pause_after_skipping_entry_survives_first_gate_tap(self):
         page = self.page_with_local_recording()

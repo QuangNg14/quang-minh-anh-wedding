@@ -20,4 +20,31 @@ export function setupMusic() {
   }
   gate.addEventListener('click', startMusic, { once: true });
   audio.addEventListener('play', () => gate.removeEventListener('click', startMusic), { once: true });
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'topbar__pill music-toggle';
+  toggle.setAttribute('aria-label', 'Background music');
+  toggle.setAttribute('aria-controls', audio.id);
+  toggle.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 17V5l10-2v12M9 9l10-2"/>
+    <ellipse cx="6" cy="17" rx="3" ry="2"/>
+    <ellipse cx="16" cy="15" rx="3" ry="2"/>
+    <path class="music-toggle__slash" d="M3 3l18 18"/>
+  </svg>`;
+  function syncToggle() {
+    const playing = !audio.paused && !audio.ended && !audio.error;
+    toggle.setAttribute('aria-pressed', String(playing));
+    toggle.title = playing ? 'Pause music' : 'Play music';
+  }
+  for (const event of ['play', 'pause', 'ended', 'error']) {
+    audio.addEventListener(event, syncToggle);
+  }
+  toggle.addEventListener('click', () => {
+    if (audio.paused || audio.ended) startMusic();
+    else audio.pause();
+  });
+  syncToggle();
+  document.querySelector('.menu-btn').before(toggle);
 }
