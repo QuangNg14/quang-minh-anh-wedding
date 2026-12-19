@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "npm run test:unit && python tests/test_gate_artwork.py && npm run test:ui",
-    "test:unit": "node --test tests/",
+    "test:unit": "node --test \"tests/*.test.js\"",
     "test:ui": "python tests/run_browsers.py"
   }
 }
