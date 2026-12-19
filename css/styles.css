@@ -890,7 +890,9 @@ body:has(.letter[open]) { overflow: hidden; }
   transition: transform 0.32s ease, opacity 0.28s ease, visibility 0s 0.32s;
 }
 
-.envelope[data-returning] .seal { animation: press-seal .58s ease-out 1.05s both; }
+/* The press animation alone shows the returning seal. WebKit would otherwise also start the base
+   opacity/transform transition, which outranks the animation's backwards fill and flashes the seal early. */
+.envelope[data-returning] .seal { animation: press-seal .58s ease-out 1.05s both; transition: none; }
 @keyframes press-seal {
   0% { opacity: 0; transform: translate(-50%, 17%) scale(1.16) rotate(-8deg); }
   55% { opacity: 1; transform: translate(-50%, 51%) scale(.97); }

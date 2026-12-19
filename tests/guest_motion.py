@@ -527,10 +527,13 @@ class GuestMotion(BrowserCase):
         page.evaluate("""() => {
             const el = s => document.querySelector(s), envelope = el('.envelope');
             window.sealing = [];
+            let returnedAt;
             function sample() {
                 if (envelope.hasAttribute('data-returning')) {
                     const pocket = el('.envelope__pocket'), flap = el('.envelope__flap');
+                    returnedAt ??= performance.now();
                     sealing.push({
+                        elapsed: performance.now() - returnedAt,
                         pocket: parseFloat(getComputedStyle(pocket).translate.split(' ')[1]) || 0,
                         hinge: new DOMMatrixReadOnly(getComputedStyle(flap).transform).m22,
                         paper: el('#invite-card').getBoundingClientRect().height,
@@ -553,6 +556,8 @@ class GuestMotion(BrowserCase):
         self.assertTrue(any(f["pocket"] > 4 and f["paper"] > 24 and f["onScreen"] and f["tucked"] for f in frames))
         self.assertTrue(any(-.85 < f["hinge"] < .85 and f["onScreen"] for f in frames))
         self.assertTrue(any(f["wax"] > .95 and f["hinge"] > .95 and f["paper"] < 2 and f["onScreen"] for f in frames))
+        # The wax stays off until it is pressed at 1.05s; WebKit once flashed it in through the base transition.
+        self.assertTrue(all(f["wax"] < .05 for f in frames if f["elapsed"] < 900))
         destination = page.locator('#menu a[href="#schedule"]')
         expect(destination).to_be_visible()
         self.assertGreaterEqual(destination.bounding_box()["height"], 44)
