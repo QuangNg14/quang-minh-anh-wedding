@@ -56,7 +56,7 @@ class BrowserCase(unittest.TestCase):
 class GuestMotion(BrowserCase):
     def test_share_image_is_available_before_unlock(self):
         page = self.page(locked=True)
-        site = "https://quangng14.github.io/quang-minh-anh-wedding/"
+        site = "https://quangandminhanh.com/"
         image = page.locator('meta[property="og:image"]').get_attribute("content")
         self.assertTrue(image.startswith(site))
         expect(page.locator('meta[name="twitter:image"]')).to_have_attribute("content", image)
