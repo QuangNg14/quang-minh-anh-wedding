@@ -596,7 +596,7 @@ main > section:not(.entrance), .footer {
   --last-stroke: 3.24s;
   --last-duration: .22s;
   font-family: var(--calligraphy);
-  font-size: clamp(1.95rem, min(4.8svh, 9.6vw), 3.1rem);
+  font-size: clamp(2.1rem, min(5.2svh, 10.4vw), 3.35rem);
   line-height: 1.15;
   white-space: nowrap;
   color: var(--olive-deep);
@@ -606,7 +606,7 @@ main > section:not(.entrance), .footer {
 .hero__names {
   margin-top: 0.1rem;
   font-family: var(--smallcaps);
-  font-size: clamp(1.02rem, 3.9vw, 1.38rem);
+  font-size: clamp(1.12rem, 4.3vw, 1.5rem);
   font-weight: 500;
   letter-spacing: 0.09em;
   color: var(--olive-deep);
@@ -615,7 +615,7 @@ main > section:not(.entrance), .footer {
 .hero__meta {
   margin-top: 0.02rem;
   font-family: var(--smallcaps);
-  font-size: clamp(0.9rem, 3.3vw, 1.18rem);
+  font-size: clamp(1rem, 3.6vw, 1.28rem);
   font-weight: 500;
   letter-spacing: 0.09em;
   color: var(--olive-ink);
@@ -623,7 +623,7 @@ main > section:not(.entrance), .footer {
 .hero__place {
   margin-top: 0.04rem;
   font-family: var(--smallcaps);
-  font-size: clamp(0.84rem, 2.9vw, 1rem);
+  font-size: clamp(0.92rem, 3.2vw, 1.1rem);
   font-weight: 500;
   letter-spacing: 0.1em;
   color: var(--olive-ink);
@@ -633,15 +633,18 @@ main > section:not(.entrance), .footer {
   margin-top: 0.02rem;
   font-family: var(--smallcaps);
   color: var(--olive-ink);
-  font-size: clamp(0.8rem, 2.7vw, 0.94rem);
+  font-size: clamp(0.88rem, 3vw, 1.03rem);
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1.2;
 }
 @media (max-height: 48rem) {
   .hero__lockets { width: 2.5rem; }
-  .hero__title { font-size: min(2.1rem, 9.4vw); }
-  .hero__names { font-size: 1rem; }
+  .hero__title { font-size: min(2.25rem, 10.2vw); }
+  .hero__names { font-size: 1.1rem; }
+  .hero__meta { font-size: clamp(1rem, 3.6vw, 1.21rem); }
+  .hero__place { font-size: clamp(0.92rem, 3.2vw, 1.03rem); }
+  .hero__note { font-size: clamp(0.88rem, 3vw, 0.97rem); }
 }
 .entrance__response {
   position: relative;
@@ -981,13 +984,6 @@ body:has(.letter[open]) { overflow: hidden; }
   outline: none;
 }
 .field textarea { resize: vertical; min-height: 3.1rem; }
-#phone-help { color: var(--ink-soft); font-size: .95rem; line-height: 1.3; }
-@media (min-width: 34rem) {
-  #phone-help { display: none; }
-}
-@media (max-width: 33.99rem) {
-  #rsvp-phone::placeholder { color: transparent; }
-}
 
 .rsvp-error {
   padding: 0.45rem 0.7rem;

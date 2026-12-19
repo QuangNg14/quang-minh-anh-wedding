@@ -49,7 +49,7 @@ Windows Playwright WebKit stalls on inline MP3s. It tests the gate gesture and p
 | `RSVP_ENDPOINT` | Public submission URL for the couple’s private mailing list. Without it, guests send a private message themselves; there is no automatic delivery or browser storage. |
 | `MUSIC_SRC` | Leave blank to use the recording embedded in `#background-audio` inside the encrypted invitation. A relative path overrides it with a public, licensed local file. Without either source the site is silent. Playback starts on the first gate tap, with controls only in the menu. Replaying the gate respects a guest’s pause. |
 
-Guests enter their invitation name(s), email and phone. Mailing address and preferred digital channel are independently optional. Email, phone and any digital delivery instructions share the existing **Preferred Contact** cell as labeled lines.
+Guests enter their invitation name(s). Mailing address and preferred digital channel are independently optional. Digital delivery instructions go in the existing **Preferred Contact** cell.
 
 ### Free Google Drive / Google Sheets setup (60 seconds, recommended)
 

@@ -178,10 +178,9 @@ rsvpForm.addEventListener('submit', async (e) => {
   help.textContent = deliveryNote;
   const fields = rsvpForm.elements;
   const name = fields.name.value.trim();
-  const email = fields.email.value.trim();
-  const phone = fields.phone.value.trim();
   const address = fields.address.value.trim();
   const channel = fields.contact.value.trim();
+  const contact = channel ? `Digital: ${channel}` : '';
 
   function invalid(field, message) {
     field.after(rsvpError);
@@ -190,12 +189,8 @@ rsvpForm.addEventListener('submit', async (e) => {
     field.focus();
   }
   if (!name) return invalid(fields.name, 'Please enter the name or names for your envelope.');
-  if (!fields.email.validity.valid) return invalid(fields.email, 'Please enter a valid email address.');
-  if (phone.replace(/\D/g, '').length < 7) return invalid(fields.phone, 'Please enter your phone number, including the country code outside the US.');
 
   submitBtn.before(rsvpError);
-  // The deployed receiver has a single 500-character contact column.
-  const contact = [`Email: ${email}`, `Phone: ${phone}`, channel && `Digital: ${channel}`].filter(Boolean).join('\n');
 
   submitBtn.disabled = true;
   copyBtn.disabled = true;
@@ -219,7 +214,7 @@ rsvpForm.addEventListener('submit', async (e) => {
     if (address) body.set('address', address);
     // The deployed Apps Script requires a nonempty address column.
     else if (new URL(RSVP_ENDPOINT, document.baseURI).hostname === 'script.google.com') body.set('address', 'Not provided');
-    body.set('contact', contact);
+    if (contact) body.set('contact', contact);
     const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body, signal: AbortSignal.timeout(15000) });
     if (!res.ok || (await res.json()).ok !== true) throw new Error('Unconfirmed submission');
     help.textContent = 'Your earlier details were received. Send again only if you’re making a correction.';

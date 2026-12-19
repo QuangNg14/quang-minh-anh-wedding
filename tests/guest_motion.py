@@ -101,10 +101,6 @@ class GuestMotion(BrowserCase):
         page.locator(".footer__replay").click()
         expect(page.locator(".intro__door")).to_be_focused()
 
-    def fill_contacts(self, page):
-        page.locator("#rsvp-email").fill("name@example.org")
-        page.locator("#rsvp-phone").fill("+1 202 555 0100")
-
     def test_stationery_bands_and_story_photo_layout(self):
         for width in (320, 390, 960, 1440):
             with self.subTest(width=width):
@@ -463,12 +459,16 @@ class GuestMotion(BrowserCase):
         self.assertGreater(card.bounding_box()["width"], 390 * .93)
         self.assertTrue(card.evaluate("""e => e.scrollHeight <= e.clientHeight + 1 &&
             e.getBoundingClientRect().height >= e.querySelector('form').getBoundingClientRect().height"""))
-        for control in ["#rsvp-name", "#rsvp-email", "#rsvp-phone", "#rsvp-address", "#rsvp-contact", ".rsvp-submit"]:
+        expect(page.locator("#rsvp-email, #rsvp-phone, #phone-help")).to_have_count(0)
+        for control in ["#rsvp-name", "#rsvp-address", "#rsvp-contact", ".rsvp-submit"]:
             page.locator(control).scroll_into_view_if_needed()
             self.assertTrue(page.locator(control).evaluate("""e => {
                 const r=e.getBoundingClientRect();
                 return [r.left+8,r.right-8].every(x => e.contains(document.elementFromPoint(x,r.y+r.height/2)));
             }"""), control)
+        signature = page.locator(".letter__signature")
+        signature.scroll_into_view_if_needed()
+        expect(signature).to_be_in_viewport(ratio=1)
         self.assertGreater(dialog.evaluate("e => e.scrollTop"), 0)
         self.assertEqual(card.evaluate("e => e.scrollTop"), 0)
         page.locator(".letter__dismiss").tap()
@@ -500,14 +500,6 @@ class GuestMotion(BrowserCase):
         expect(page.locator("#rsvp-name")).to_be_focused()
         self.assertEqual(pending, [])
         page.get_by_placeholder("Your name(s)", exact=True).fill("Example household")
-        page.locator("#rsvp-email").fill("not-an-email")
-        page.locator(".rsvp-submit").click()
-        expect(page.locator("#rsvp-email")).to_be_focused()
-        page.locator("#rsvp-email").fill("name@example.org")
-        page.locator(".rsvp-submit").click()
-        expect(page.locator("#rsvp-phone")).to_be_focused()
-        self.assertEqual(pending, [])
-        self.fill_contacts(page)
         page.get_by_placeholder("Street address, apartment/unit, city, state/province, postal code, country").fill("12 Example St, Sample City")
         page.locator("#rsvp-contact").fill("WhatsApp")
         page.get_by_role("button", name="SHARE MY DETAILS", exact=True).click()
@@ -554,7 +546,7 @@ class GuestMotion(BrowserCase):
         from urllib.parse import parse_qs
         self.assertEqual(parse_qs(body), {
             "name": ["Example household"], "address": ["12 Example St, Sample City"],
-            "contact": ["Email: name@example.org\nPhone: +1 202 555 0100\nDigital: WhatsApp"],
+            "contact": ["Digital: WhatsApp"],
         })
         destination.click()
         expect(page.locator("#menu")).to_be_hidden()
@@ -567,7 +559,6 @@ class GuestMotion(BrowserCase):
                 page.locator(".address-link").click()
                 page.locator(".seal").press("Space")
                 page.locator("#rsvp-name").fill("Test household")
-                self.fill_contacts(page)
                 page.locator("#rsvp-address").fill("First address")
                 page.locator(".rsvp-submit").click()
                 expect(page.locator(".rsvp-submit")).to_be_disabled()
@@ -595,7 +586,6 @@ class GuestMotion(BrowserCase):
         page.locator(".address-link").click()
         page.locator(".seal").press("Enter")
         page.locator("#rsvp-name").fill("Test household")
-        self.fill_contacts(page)
         for field in ("address", "contact"):
             self.assertFalse(page.locator(f"#rsvp-{field}").evaluate("e => e.required"))
             expect(page.get_by_label("optional").and_(page.locator(f"#rsvp-{field}"))).to_have_count(1)
@@ -611,7 +601,7 @@ class GuestMotion(BrowserCase):
         request = pending.pop()
         from urllib.parse import parse_qs
         self.assertEqual(parse_qs(request.request.post_data, keep_blank_values=True), {
-            "name": ["Test household"], "contact": ["Email: name@example.org\nPhone: +1 202 555 0100"]})
+            "name": ["Test household"]})
         request.fulfill(json={"ok": True})
         expect(page.locator(".menu__receipt")).to_be_focused()
         self.assertEqual(page.evaluate("returnMotion"), [])
@@ -622,7 +612,7 @@ class GuestMotion(BrowserCase):
         page.locator(".address-link").tap()
         page.locator(".seal").tap()
         page.locator("#rsvp-name").fill("Test household")
-        self.fill_contacts(page)
+        page.locator("#rsvp-contact").fill("WhatsApp")
         page.locator(".rsvp-submit").click()
         expect(page.locator(".rsvp-submit")).to_be_disabled()
         route = pending.pop()
@@ -630,7 +620,7 @@ class GuestMotion(BrowserCase):
         self.assertTrue(route.request.headers["content-type"].startswith("application/x-www-form-urlencoded"))
         fields = parse_qs(route.request.post_data, keep_blank_values=True)
         self.assertEqual(fields, {"name": ["Test household"], "address": ["Not provided"],
-                                  "contact": ["Email: name@example.org\nPhone: +1 202 555 0100"]})
+                                  "contact": ["Digital: WhatsApp"]})
         # The existing Apps Script rejects requests missing either name or address.
         route.fulfill(json={"ok": all(fields.get(key, [""])[0].strip() for key in ("name", "address"))})
         expect(page.locator(".menu__receipt")).to_be_focused()
