@@ -98,6 +98,7 @@ const letterSheet = $('#invite-card');
 const letterControls = $$('[aria-controls="invite-card"]', letter);
 const dismiss = $('.letter__dismiss', letter);
 envelope.prepend(dismiss);
+letter.tabIndex = -1;
 let letterVisit = 0;
 let returnFocus;
 
@@ -127,6 +128,9 @@ function presentLetter(trigger) {
   resetEnvelope();
   for (const field of addressFields) field.readOnly = false;
   letter.showModal();
+  // The sealed envelope hides its close button. Focus the dialog itself so a tap doesn't ring the flap;
+  // Tab reaches the flap and seal, and Escape or a tap outside closes it.
+  letter.focus({ preventScroll: true });
   letter.scrollTop = 0;
 }
 

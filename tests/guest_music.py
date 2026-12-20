@@ -35,12 +35,15 @@ class GuestAudio(BrowserCase):
         expect(toggle).to_have_attribute("aria-pressed", "true")
         expect(page.locator("iframe")).to_have_count(0)
         expect(audio).to_be_hidden()
+        # The menu shows no player; music keeps going while it is open and the header toggle pauses it.
         page.locator(".menu-btn").tap()
-        expect(audio).to_be_visible()
-        self.assertTrue(audio.evaluate("e => e.controls && !e.paused"))
-        audio.evaluate("e => e.pause()")
+        expect(page.locator("#menu")).to_be_visible()
+        expect(audio).to_be_hidden()
+        self.assertFalse(audio.evaluate("e => e.paused"))
         page.keyboard.press("Escape")
+        toggle.tap()
         expect(toggle).to_have_attribute("aria-pressed", "false")
+        self.assertTrue(audio.evaluate("e => e.paused"))
 
     def test_embedded_mp3_decodes_and_advances(self):
         if sys.platform == "win32" and self.browser.browser_type.name == "webkit":
@@ -97,16 +100,15 @@ class GuestAudio(BrowserCase):
         expect(toggle).to_have_attribute("aria-pressed", "false")
         self.assertTrue(page.locator("audio").evaluate("e => e.paused"))
 
-    def test_menu_pause_after_skipping_entry_survives_first_gate_tap(self):
+    def test_pause_after_skipping_entry_survives_first_gate_tap(self):
         page = self.page_with_local_recording()
         audio = page.locator("audio")
         page.keyboard.press("Escape")
-        page.locator(".menu-btn").click()
-        expect(audio).to_be_visible()
-        audio.evaluate("e => e.play()")
+        toggle = page.get_by_role("button", name="Background music")
+        toggle.click()
         page.wait_for_function("document.querySelector('audio').currentTime > 0")
-        audio.evaluate("e=>e.pause()")
-        page.keyboard.press("Escape")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-pressed", "false")
         page.locator(".doors-btn").click()
         page.locator(".intro__enter").tap()
         expect(page.locator("#intro")).to_be_hidden()

@@ -2,12 +2,13 @@ import { MUSIC_SRC } from './config.js';
 
 export function setupMusic() {
   const audio = document.getElementById('background-audio');
+  // The header toggle is the only player control; the element stays in the DOM purely for playback.
+  audio.hidden = true;
   if (MUSIC_SRC) audio.src = MUSIC_SRC;
   if (!audio.hasAttribute('src')) return;
   // Prepare the inline MP3 before the tap so decoding doesn't interrupt the gate swing.
   if (!MUSIC_SRC) audio.preload = 'auto';
   audio.volume = 0.5;
-  audio.hidden = false;
 
   // Use the guest's tap even if the main invitation module is still loading.
   const gate = document.getElementById('intro');

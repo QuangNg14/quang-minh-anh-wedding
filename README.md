@@ -47,7 +47,7 @@ Windows Playwright WebKit stalls on inline MP3s. It tests the gate gesture and p
 |---|---|
 | `WEDDING_START` | Countdown target (`2027-12-19T16:00:00+07:00`). |
 | `RSVP_ENDPOINT` | Public submission URL for the couple’s private mailing list. Without it, guests send a private message themselves; there is no automatic delivery or browser storage. |
-| `MUSIC_SRC` | Leave blank to use the recording embedded in `#background-audio` inside the encrypted invitation. A relative path overrides it with a public, licensed local file. Without either source the site is silent. Playback starts on the first gate tap. Guests can play or pause from the header icon or use the native menu controls. Replaying the gate respects a guest’s pause. |
+| `MUSIC_SRC` | Leave blank to use the recording embedded in `#background-audio` inside the encrypted invitation. A relative path overrides it with a public, licensed local file. Without either source the site is silent. Playback starts on the first gate tap. Guests play or pause from the header icon; the menu shows no audio player. Replaying the gate respects a guest’s pause. |
 
 Guests enter their invitation name(s). Mailing address and preferred digital channel are independently optional. Digital delivery instructions go in the existing **Preferred Contact** cell.
 
